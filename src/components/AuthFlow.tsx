@@ -4,8 +4,6 @@ import {
   EyeOff,
   CheckCircle2,
   User,
-  GraduationCap,
-  BookOpen,
   Camera,
   ArrowLeft,
 } from 'lucide-react';
@@ -322,20 +320,19 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
                   {
                     role: UserRole.Docente,
                     title: 'Docente',
-                    icon: GraduationCap,
+                    avatarSrc: '/assets/aistudio/image_1_645b41c2.png',
                   },
                   {
                     role: UserRole.Estudante,
                     title: 'Estudante',
-                    icon: BookOpen,
+                    avatarSrc: '/assets/aistudio/image_3__1__3a7b1b2d.png',
                   },
                   {
                     role: UserRole.Externo,
                     title: 'Participante externo',
-                    icon: User,
+                    avatarSrc: '/assets/aistudio/image_3_eaba9e91.png',
                   },
                 ].map((opt) => {
-                  const Icon = opt.icon;
                   const active = selectedRole === opt.role;
                   return (
                     <button
@@ -351,13 +348,17 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border ${
+                          className={`w-12 h-12 rounded-full overflow-hidden flex items-end justify-center pt-1 shrink-0 border transition-colors ${
                             active
-                              ? 'bg-[#C1F4CC] border-[#67E38C] text-emerald-950'
-                              : 'bg-slate-100 border-slate-200 text-slate-800'
+                              ? 'bg-[#C1F4CC] border-[#67E38C]'
+                              : 'bg-slate-50 border-slate-200'
                           }`}
                         >
-                          <Icon className="w-5 h-5" />
+                          <img
+                            src={opt.avatarSrc}
+                            alt={opt.title}
+                            className="w-10 h-10 object-contain object-bottom"
+                          />
                         </div>
                         <span className="text-sm font-bold text-slate-800">{opt.title}</span>
                       </div>
