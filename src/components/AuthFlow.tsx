@@ -10,6 +10,9 @@ import {
 import { SeaLogo } from './BrandLogo';
 import { UserAccount, UserRole } from '../types';
 import authBannerImg from '../assets/banner_c88b2393.png';
+import docenteAvatarImg from '../assets/avatars/docente.png';
+import estudanteAvatarImg from '../assets/avatars/estudante.png';
+import externoAvatarImg from '../assets/avatars/externo.png';
 import { apiFetch } from '../lib/api';
 
 interface AuthFlowProps {
@@ -315,22 +318,22 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
                 Selecione seu perfil de usuário para participar dos eventos do IFCE campus Cedro.
               </p>
 
-              <div className="mt-7 space-y-4">
+              <div className="mt-6 space-y-3">
                 {[
                   {
                     role: UserRole.Docente,
                     title: 'Docente',
-                    avatarSrc: '/assets/aistudio/image_1_645b41c2.png',
+                    avatarSrc: docenteAvatarImg,
                   },
                   {
                     role: UserRole.Estudante,
                     title: 'Estudante',
-                    avatarSrc: '/assets/aistudio/image_3__1__3a7b1b2d.png',
+                    avatarSrc: estudanteAvatarImg,
                   },
                   {
                     role: UserRole.Externo,
                     title: 'Participante externo',
-                    avatarSrc: '/assets/aistudio/image_3_eaba9e91.png',
+                    avatarSrc: externoAvatarImg,
                   },
                 ].map((opt) => {
                   const active = selectedRole === opt.role;
@@ -342,22 +345,22 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
                         setSelectedRole(opt.role);
                         setError(null);
                       }}
-                      className={`w-full flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
+                      className={`w-full flex items-center justify-between gap-4 px-3 py-2 rounded-2xl transition-colors cursor-pointer ${
                         active ? 'bg-[#F2FDF5]' : 'hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <div
-                          className={`w-12 h-12 rounded-full overflow-hidden flex items-end justify-center pt-1 shrink-0 border transition-colors ${
+                          className={`w-14 h-14 rounded-full overflow-hidden flex items-end justify-center pt-1.5 shrink-0 border transition-colors ${
                             active
                               ? 'bg-[#C1F4CC] border-[#67E38C]'
-                              : 'bg-slate-50 border-slate-200'
+                              : 'bg-slate-100 border-slate-200'
                           }`}
                         >
                           <img
                             src={opt.avatarSrc}
                             alt={opt.title}
-                            className="w-10 h-10 object-contain object-bottom"
+                            className="w-12 h-12 object-contain object-bottom"
                           />
                         </div>
                         <span className="text-sm font-bold text-slate-800">{opt.title}</span>
