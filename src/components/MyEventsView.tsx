@@ -31,6 +31,23 @@ function formatDocumentDate(dateStr: string): string {
   return dateStr;
 }
 
+const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function canUseAttendanceCodeNow(evt: EventItem): boolean {
+  if (evt.status === EventStatus.Cancelado || evt.status === EventStatus.EmBreve) {
+    return false;
+  }
+  const endDateStr = (evt.endDate || evt.startDate || '').trim();
+  const endTimeStr = (evt.endTime || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(endDateStr) && /^\d{2}:\d{2}$/.test(endTimeStr)) {
+    const endMs = new Date(`${endDateStr}T${endTimeStr}:00-03:00`).getTime();
+    if (!Number.isNaN(endMs) && Date.now() > endMs + ATTENDANCE_CODE_WINDOW_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function formatProfileLabel(role?: UserRole): string {
   switch (role) {
     case UserRole.Admin:
@@ -57,7 +74,6 @@ interface MyEventsViewProps {
   onDeleteEventPermanently: (eventId: string) => Promise<void>;
   onSendAnnouncement: (event: EventItem) => void;
   onGenerateCode: (eventId: string) => Promise<void>;
-  onFinishEvent: (eventId: string) => Promise<void>;
   onTogglePresence: (registrationId: string) => Promise<void>;
 }
 
@@ -72,7 +88,6 @@ export function MyEventsView({
   onDeleteEventPermanently,
   onSendAnnouncement,
   onGenerateCode,
-  onFinishEvent,
   onTogglePresence,
 }: MyEventsViewProps) {
   const [tab, setTab] = useState<'ongoing' | 'finished'>('ongoing');
@@ -363,6 +378,14 @@ export function MyEventsView({
                         </button>
                       </div>
                     </div>
+                  ) : evt.status === EventStatus.EmBreve ? (
+                    <div className="px-3 py-2 rounded-xl border border-dashed border-sky-200 bg-sky-50/60 text-sky-800 text-[11px] font-medium text-center">
+                      Disponível após o início do evento ({evt.startTime})
+                    </div>
+                  ) : !canUseAttendanceCodeNow(evt) ? (
+                    <div className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center">
+                      Prazo de 24h para gerar código encerrado
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -384,16 +407,6 @@ export function MyEventsView({
                     <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
                     Lista de participantes
                   </button>
-
-                  {tab === 'ongoing' && !isCancelled && (
-                    <button
-                      type="button"
-                      onClick={() => onFinishEvent(evt.id)}
-                      className="text-[11px] font-medium text-slate-500 hover:text-emerald-700 underline text-center cursor-pointer"
-                    >
-                      Encerrar e finalizar evento
-                    </button>
-                  )}
                 </div>
               </div>
             );

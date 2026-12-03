@@ -23,9 +23,41 @@ import { HelpView } from './components/HelpView';
 import { AdminManagementView } from './components/AdminManagementView';
 import { CertificateModal } from './components/CertificateModal';
 import { apiFetch } from './lib/api';
+import {
+  buildRoutePath,
+  DEFAULT_ROUTE_STATE,
+  getRouteTitle,
+  parseRoute,
+  RouteState,
+  SettingsTab,
+} from './lib/router';
+
+const AUTH_TOKEN_STORAGE_KEY = 'sea_ifce_auth_token';
+
+function readStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function persistToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota / privacy errors
+  }
+}
 
 export default function App() {
-  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [initialParsedRoute] = useState(() => parseRoute(window.location.pathname));
+
+  const [authToken, setAuthTokenState] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<UserAccount | null>(null);
   const [allUsers, setAllUsers] = useState<UserAccount[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -33,15 +65,25 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [bootstrapped, setBootstrapped] = useState(false);
 
-  const [section, setSection] = useState<AppSection>('home');
+  const [section, setSection] = useState<AppSection>(initialParsedRoute.route.section);
   const [returnAfterEdit, setReturnAfterEdit] = useState<AppSection>('my-events');
-  const [categoryFilter, setCategoryFilter] = useState<EventType | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<EventType | 'all'>(
+    initialParsedRoute.route.categoryFilter
+  );
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(
+    initialParsedRoute.route.selectedEventId
+  );
+  const [selectedSubeventId, setSelectedSubeventId] = useState<string | null>(
+    initialParsedRoute.route.selectedSubeventId
+  );
+  const [returnAfterDetail, setReturnAfterDetail] = useState<AppSection>('home');
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
-  const [profileUserId, setProfileUserId] = useState<string | null>(null);
-  const [settingsTab, setSettingsTab] = useState<'perfil' | 'conta' | 'notificacoes' | 'sobre'>(
-    'perfil'
+  const [profileUserId, setProfileUserId] = useState<string | null>(
+    initialParsedRoute.route.profileUserId
+  );
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(
+    initialParsedRoute.route.settingsTab
   );
   const [certificateModal, setCertificateModal] = useState<CertificateData | null>(null);
   const [announceEvent, setAnnounceEvent] = useState<EventItem | null>(null);
@@ -51,6 +93,49 @@ export default function App() {
   const [cancelEventTarget, setCancelEventTarget] = useState<EventItem | null>(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null);
+
+  const setAuthToken = useCallback((next: string | null) => {
+    persistToken(next);
+    setAuthTokenState(next);
+  }, []);
+
+  const applyRouteState = useCallback(
+    (
+      next: RouteState,
+      options?: {
+        replace?: boolean;
+        skipHistory?: boolean;
+        editingEventValue?: EventItem | null;
+        currentUserId?: string | null;
+      }
+    ) => {
+      setSection(next.section);
+      setCategoryFilter(next.categoryFilter);
+      setSelectedEventId(next.selectedEventId);
+      setSelectedSubeventId(next.selectedSubeventId);
+      setProfileUserId(next.profileUserId);
+      setSettingsTab(next.settingsTab);
+      if (options && 'editingEventValue' in options) {
+        setEditingEvent(options.editingEventValue ?? null);
+      } else if (next.section !== 'create') {
+        setEditingEvent(null);
+      }
+
+      if (!options?.skipHistory) {
+        const uid =
+          options && 'currentUserId' in options ? options.currentUserId : user?.id;
+        const targetPath = buildRoutePath(next, uid);
+        if (window.location.pathname !== targetPath) {
+          if (options?.replace) {
+            window.history.replaceState(null, '', targetPath);
+          } else {
+            window.history.pushState(null, '', targetPath);
+          }
+        }
+      }
+    },
+    [user?.id]
+  );
 
   function showToast(msg: string, kind: 'ok' | 'err' = 'ok') {
     setToast({ msg, kind });
@@ -70,41 +155,180 @@ export default function App() {
   }
 
   const loadBootstrap = useCallback(
-    async (tokenOverride?: string | null) => {
+    async (tokenOverride?: string | null, silent = false) => {
       const token = tokenOverride !== undefined ? tokenOverride : authToken;
       const headers: Record<string, string> = {};
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
 
-      const res = await apiFetch('/api/bootstrap', { headers });
-      const data = await res.json();
-      setAllUsers(data.users || []);
-      setEvents(data.events || []);
-      setRegistrations(data.registrations || []);
-      setNotifications(data.notifications || []);
-      if (data.user) {
-        setUser(data.user);
-      } else {
-        setUser(null);
-        if (token) {
-          setAuthToken(null);
+      const maxAttempts = !silent && token ? 3 : 1;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          const res = await apiFetch('/api/bootstrap', { headers });
+          if (res.status === 401) {
+            if (token) {
+              setAuthToken(null);
+            }
+            setUser(null);
+            setBootstrapped(true);
+            return;
+          }
+          if (!res.ok) {
+            if (attempt < maxAttempts - 1 && res.status >= 500) {
+              await new Promise((r) => setTimeout(r, 1200));
+              continue;
+            }
+            if (!silent) {
+              setUser(null);
+            }
+            setBootstrapped(true);
+            return;
+          }
+          const data = await res.json();
+          setAllUsers(data.users || []);
+          setEvents(data.events || []);
+          setRegistrations(data.registrations || []);
+          setNotifications(data.notifications || []);
+          if (data.user) {
+            setUser(data.user);
+          } else {
+            setUser(null);
+            if (token) {
+              setAuthToken(null);
+            }
+          }
+          setBootstrapped(true);
+          return;
+        } catch {
+          if (attempt < maxAttempts - 1) {
+            await new Promise((r) => setTimeout(r, 1200));
+            continue;
+          }
+          if (!silent) {
+            setUser(null);
+          }
+          setBootstrapped(true);
         }
       }
-      setBootstrapped(true);
     },
-    [authToken]
+    [authToken, setAuthToken]
   );
 
   useEffect(() => {
-    loadBootstrap(null);
+    loadBootstrap(readStoredToken());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const { route } = parseRoute(window.location.pathname);
+      applyRouteState(route, { skipHistory: true });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyRouteState]);
+
+  const isAuthenticated = Boolean(user && authToken);
+  useEffect(() => {
+    if (!isAuthenticated || !authToken) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') {
+        loadBootstrap(authToken, true);
+      }
+    };
+    const timer = window.setInterval(() => {
+      loadBootstrap(authToken, true);
+    }, 5_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [isAuthenticated, authToken, loadBootstrap]);
+
+  useEffect(() => {
+    if (!bootstrapped) return;
+    if (!user) {
+      if (window.location.pathname === '/' || window.location.pathname === '/inicio') {
+        window.history.replaceState(null, '', '/login');
+      }
+      document.title = 'SEA IFCE — Entrar';
+      return;
+    }
+
+    const activeEventTitle = selectedEventId
+      ? events.find((e) => e.id === selectedEventId)?.title
+      : undefined;
+    document.title = getRouteTitle(
+      {
+        section,
+        categoryFilter,
+        selectedEventId,
+        selectedSubeventId,
+        profileUserId,
+        settingsTab,
+      },
+      activeEventTitle
+    );
+  }, [
+    bootstrapped,
+    user,
+    section,
+    categoryFilter,
+    selectedEventId,
+    selectedSubeventId,
+    profileUserId,
+    settingsTab,
+    events,
+  ]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (section === 'management' && user.role !== UserRole.Admin) {
+      applyRouteState({ ...DEFAULT_ROUTE_STATE }, { replace: true });
+      return;
+    }
+    if (
+      (section === 'create' || section === 'my-events') &&
+      user.role !== UserRole.Admin &&
+      user.role !== UserRole.Docente
+    ) {
+      applyRouteState({ ...DEFAULT_ROUTE_STATE }, { replace: true });
+      return;
+    }
+    if (section === 'create' && selectedEventId && events.length > 0) {
+      const targetEvt = events.find((e) => e.id === selectedEventId);
+      if (targetEvt && user.role !== UserRole.Admin && targetEvt.organizerId !== user.id) {
+        applyRouteState(
+          {
+            ...DEFAULT_ROUTE_STATE,
+            section: 'event-detail',
+            selectedEventId: targetEvt.id,
+          },
+          { replace: true }
+        );
+      }
+    }
+  }, [user, section, selectedEventId, events, applyRouteState]);
 
   function handleAuthenticated(loggedInUser: UserAccount, token: string) {
     setAuthToken(token);
     setUser(loggedInUser);
-    setSection('home');
+    const parsed = parseRoute(window.location.pathname);
+    if (parsed.isAuthRoute) {
+      applyRouteState(
+        { ...DEFAULT_ROUTE_STATE },
+        { replace: true, currentUserId: loggedInUser.id }
+      );
+    } else {
+      applyRouteState(parsed.route, {
+        replace: true,
+        currentUserId: loggedInUser.id,
+      });
+    }
     loadBootstrap(token);
   }
 
@@ -112,12 +336,22 @@ export default function App() {
     setAuthToken(null);
     setUser(null);
     setSection('home');
+    setEditingEvent(null);
+    setSelectedEventId(null);
+    setSelectedSubeventId(null);
+    setProfileUserId(null);
+    if (window.location.pathname !== '/login') {
+      window.history.pushState(null, '', '/login');
+    }
   }
 
   function handleSessionError(status: number, errorMessage?: string) {
     if (status === 401) {
       setAuthToken(null);
       setUser(null);
+      if (window.location.pathname !== '/login') {
+        window.history.replaceState(null, '', '/login');
+      }
       showToast(errorMessage || 'Sua sessão expirou. Entre novamente.', 'err');
       return true;
     }
@@ -125,9 +359,12 @@ export default function App() {
   }
 
   function handleNavigate(nextSection: AppSection, category: EventType | 'all' = 'all') {
-    setCategoryFilter(category);
-    setEditingEvent(null);
-    setSection(nextSection);
+    applyRouteState({
+      ...DEFAULT_ROUTE_STATE,
+      section: nextSection,
+      categoryFilter: category,
+      profileUserId: nextSection === 'profile' ? user?.id ?? null : null,
+    });
   }
 
   async function handleRegisterEvent(eventId: string, subeventId?: string) {
@@ -176,8 +413,12 @@ export default function App() {
         r.status !== 'cancelado'
     );
     if (isRegistered) {
-      setSelectedEventId(evt.id);
-      setSection('event-detail');
+      setReturnAfterDetail(section === 'category' ? 'category' : 'home');
+      applyRouteState({
+        ...DEFAULT_ROUTE_STATE,
+        section: 'event-detail',
+        selectedEventId: evt.id,
+      });
     } else {
       await handleRegisterEvent(evt.id);
     }
@@ -193,11 +434,27 @@ export default function App() {
       body: JSON.stringify(payload),
     });
     if (res.ok) {
+      const saved = await res.json().catch(() => null);
+      if (saved?.event) {
+        setEvents((prev) =>
+          isEdit
+            ? prev.map((e) => (e.id === saved.event.id ? saved.event : e))
+            : [saved.event, ...prev]
+        );
+      }
       showToast(isEdit ? 'Evento atualizado com sucesso!' : 'Evento publicado com sucesso!');
-      setEditingEvent(null);
-      setSection(isEdit ? returnAfterEdit : 'my-events');
+      const targetSection = isEdit ? returnAfterEdit : 'my-events';
       setReturnAfterEdit('my-events');
-      await loadBootstrap();
+      applyRouteState(
+        {
+          ...DEFAULT_ROUTE_STATE,
+          section: targetSection,
+          categoryFilter: targetSection === 'category' ? categoryFilter : 'all',
+          selectedEventId: targetSection === 'event-detail' ? selectedEventId : null,
+        },
+        { editingEventValue: null }
+      );
+      await loadBootstrap(authToken, true);
     } else {
       const d = await res.json().catch(() => ({}));
       if (!handleSessionError(res.status, d.error)) {
@@ -280,23 +537,6 @@ export default function App() {
       const d = await res.json().catch(() => ({}));
       if (!handleSessionError(res.status, d.error)) {
         showToast(d.error || 'Erro ao gerar código.', 'err');
-      }
-    }
-  }
-
-  async function handleFinishEvent(eventId: string) {
-    if (!user || !authToken) return;
-    const res = await apiFetch(`/api/events/${eventId}/finish`, {
-      method: 'POST',
-      headers: buildAuthHeaders(),
-    });
-    if (res.ok) {
-      showToast('Evento encerrado e movido para finalizados.');
-      await loadBootstrap();
-    } else {
-      const d = await res.json().catch(() => ({}));
-      if (!handleSessionError(res.status, d.error)) {
-        showToast(d.error || 'Erro ao encerrar evento.', 'err');
       }
     }
   }
@@ -486,6 +726,11 @@ export default function App() {
   const selectedEvent = selectedEventId
     ? events.find((e) => e.id === selectedEventId)
     : undefined;
+  const activeEditingEvent =
+    editingEvent ||
+    (section === 'create' && selectedEventId
+      ? events.find((e) => e.id === selectedEventId) || null
+      : null);
   const viewedProfileUser = profileUserId
     ? allUsers.find((u) => u.id === profileUserId) || user
     : user;
@@ -504,16 +749,27 @@ export default function App() {
         onSearchChange={setSearchQuery}
         onMarkNotificationsRead={handleMarkNotificationsRead}
         onOpenOwnProfile={() => {
-          setProfileUserId(user.id);
-          setSection('profile');
+          applyRouteState({
+            ...DEFAULT_ROUTE_STATE,
+            section: 'profile',
+            profileUserId: user.id,
+          });
         }}
         onOpenUserProfile={(uid) => {
-          setProfileUserId(uid);
-          setSection('profile');
+          applyRouteState({
+            ...DEFAULT_ROUTE_STATE,
+            section: 'profile',
+            profileUserId: uid,
+          });
         }}
         onOpenEventDetail={(id) => {
-          setSelectedEventId(id);
-          setSection('event-detail');
+          setReturnAfterDetail(section === 'event-detail' ? returnAfterDetail : section);
+          applyRouteState({
+            ...DEFAULT_ROUTE_STATE,
+            section: 'event-detail',
+            selectedEventId: id,
+            selectedSubeventId: null,
+          });
         }}
       >
         {(section === 'home' || section === 'category') && (
@@ -523,23 +779,41 @@ export default function App() {
             registrations={registrations}
             searchQuery={searchQuery}
             categoryFilter={categoryFilter}
+            isCategoryView={section === 'category'}
             onResetCategory={() => {
-              setCategoryFilter('all');
-              setSection('home');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'home',
+                categoryFilter: 'all',
+              });
             }}
             onOpenCategory={(type) => {
-              setCategoryFilter(type);
-              setSection(type === 'all' ? 'home' : 'category');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'category',
+                categoryFilter: type,
+              });
             }}
             onOpenDetail={(id) => {
-              setSelectedEventId(id);
-              setSection('event-detail');
+              setReturnAfterDetail(section === 'category' ? 'category' : 'home');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'event-detail',
+                selectedEventId: id,
+                selectedSubeventId: null,
+              });
             }}
             onRegisterClick={handleQuickCardRegister}
             onEditEvent={(evt) => {
-              setEditingEvent(evt);
               setReturnAfterEdit(section === 'category' ? 'category' : 'home');
-              setSection('create');
+              applyRouteState(
+                {
+                  ...DEFAULT_ROUTE_STATE,
+                  section: 'create',
+                  selectedEventId: evt.id,
+                },
+                { editingEventValue: evt }
+              );
             }}
             onSendAnnouncement={(evt) => {
               setAnnounceEvent(evt);
@@ -558,15 +832,24 @@ export default function App() {
             onUpdateUser={(uid, updates) => handleUpdateUser(updates, uid)}
             onDeleteUser={handleAdminDeleteUser}
             onEditEvent={(evt) => {
-              setEditingEvent(evt);
               setReturnAfterEdit('management');
-              setSection('create');
+              applyRouteState(
+                {
+                  ...DEFAULT_ROUTE_STATE,
+                  section: 'create',
+                  selectedEventId: evt.id,
+                },
+                { editingEventValue: evt }
+              );
             }}
             onCancelEvent={handleCancelEvent}
             onDeleteEventPermanently={handleDeleteEventPermanently}
             onOpenUserProfile={(uid) => {
-              setProfileUserId(uid);
-              setSection('profile');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'profile',
+                profileUserId: uid,
+              });
             }}
           />
         )}
@@ -574,12 +857,19 @@ export default function App() {
         {section === 'create' && (
           <CreateEventView
             user={user}
-            editingEvent={editingEvent}
+            editingEvent={activeEditingEvent}
             onSaveEvent={handleSaveEvent}
             onCancel={() => {
-              setEditingEvent(null);
-              setSection(returnAfterEdit);
+              const target = returnAfterEdit;
               setReturnAfterEdit('my-events');
+              applyRouteState(
+                {
+                  ...DEFAULT_ROUTE_STATE,
+                  section: target,
+                  categoryFilter: target === 'category' ? categoryFilter : 'all',
+                },
+                { editingEventValue: null }
+              );
             }}
           />
         )}
@@ -587,25 +877,67 @@ export default function App() {
         {section === 'event-detail' && selectedEvent && (
           <EventDetailView
             event={selectedEvent}
+            selectedSubeventId={selectedSubeventId}
             currentUser={user}
             organizer={allUsers.find((u) => u.id === selectedEvent.organizerId)}
             registrations={registrations}
-            onBack={() => setSection('home')}
+            onBack={() => {
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: returnAfterDetail,
+                categoryFilter: returnAfterDetail === 'category' ? categoryFilter : 'all',
+              });
+            }}
+            onSelectSubevent={(subId) => {
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'event-detail',
+                selectedEventId: selectedEvent.id,
+                selectedSubeventId: subId || null,
+              });
+            }}
             onRegister={handleRegisterEvent}
             onUnregister={handleUnregisterEvent}
             onToggleFollow={handleToggleFollow}
             onOpenOrganizerProfile={(orgId) => {
-              setProfileUserId(orgId);
-              setSection('profile');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'profile',
+                profileUserId: orgId,
+              });
             }}
             onEditEvent={(evt) => {
-              setEditingEvent(evt);
               setReturnAfterEdit('event-detail');
-              setSection('create');
+              applyRouteState(
+                {
+                  ...DEFAULT_ROUTE_STATE,
+                  section: 'create',
+                  selectedEventId: evt.id,
+                },
+                { editingEventValue: evt }
+              );
             }}
             onCancelEvent={handleCancelEvent}
             onDeleteEvent={handleDeleteEventPermanently}
           />
+        )}
+
+        {section === 'event-detail' && !selectedEvent && (
+          <div className="max-w-xl mx-auto my-12 bg-white border border-slate-100 rounded-3xl p-8 text-center shadow-xs">
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              Evento não encontrado
+            </h2>
+            <p className="text-xs text-slate-500 mt-1.5">
+              Este evento pode ter sido removido ou o link está incompleto.
+            </p>
+            <button
+              type="button"
+              onClick={() => applyRouteState({ ...DEFAULT_ROUTE_STATE })}
+              className="mt-5 px-5 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer"
+            >
+              Voltar para o início
+            </button>
+          </div>
         )}
 
         {section === 'registrations' && (
@@ -613,9 +945,14 @@ export default function App() {
             user={user}
             events={events}
             registrations={registrations}
-            onOpenDetail={(id) => {
-              setSelectedEventId(id);
-              setSection('event-detail');
+            onOpenDetail={(id, subId) => {
+              setReturnAfterDetail('registrations');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'event-detail',
+                selectedEventId: id,
+                selectedSubeventId: subId || null,
+              });
             }}
             onCheckIn={handleCheckIn}
             onOpenCertificate={setCertificateModal}
@@ -629,13 +966,24 @@ export default function App() {
             registrations={registrations}
             allUsers={allUsers}
             onOpenDetail={(id) => {
-              setSelectedEventId(id);
-              setSection('event-detail');
+              setReturnAfterDetail('my-events');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'event-detail',
+                selectedEventId: id,
+                selectedSubeventId: null,
+              });
             }}
             onEditEvent={(evt) => {
-              setEditingEvent(evt);
               setReturnAfterEdit('my-events');
-              setSection('create');
+              applyRouteState(
+                {
+                  ...DEFAULT_ROUTE_STATE,
+                  section: 'create',
+                  selectedEventId: evt.id,
+                },
+                { editingEventValue: evt }
+              );
             }}
             onCancelEvent={handleCancelEvent}
             onDeleteEventPermanently={handleDeleteEventPermanently}
@@ -644,7 +992,6 @@ export default function App() {
               setAnnounceMessage('');
             }}
             onGenerateCode={handleGenerateCode}
-            onFinishEvent={handleFinishEvent}
             onTogglePresence={handleTogglePresence}
           />
         )}
@@ -653,19 +1000,28 @@ export default function App() {
           <ProfileView
             profileUser={viewedProfileUser}
             currentUser={user}
+            allUsers={allUsers}
             events={events}
-            onBack={() => setSection('home')}
+            onBack={() => applyRouteState({ ...DEFAULT_ROUTE_STATE })}
             onEditProfile={() => {
-              setSettingsTab('perfil');
-              setSection('settings');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'settings',
+                settingsTab: 'perfil',
+              });
             }}
             onSaveOwnProfile={async (updates) => {
               await handleUpdateUser(updates);
             }}
             onToggleFollow={handleToggleFollow}
             onOpenEventDetail={(id) => {
-              setSelectedEventId(id);
-              setSection('event-detail');
+              setReturnAfterDetail('profile');
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'event-detail',
+                selectedEventId: id,
+                selectedSubeventId: null,
+              });
             }}
           />
         )}
@@ -674,6 +1030,13 @@ export default function App() {
           <SettingsView
             user={user}
             initialTab={settingsTab}
+            onTabChange={(tab) => {
+              applyRouteState({
+                ...DEFAULT_ROUTE_STATE,
+                section: 'settings',
+                settingsTab: tab,
+              });
+            }}
             onUpdateUser={(updates) => handleUpdateUser(updates)}
             onRequestEmailChange={handleRequestEmailChange}
             onConfirmEmailChange={handleConfirmEmailChange}

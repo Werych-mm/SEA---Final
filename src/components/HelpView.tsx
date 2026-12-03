@@ -11,7 +11,7 @@ export function HelpView() {
     {
       icon: CalendarCheck,
       title: 'Código de Presença em Eventos',
-      desc: 'Durante a realização do evento, o docente organizador gera um código único de 5 dígitos (ex: Q87OP) na aba "Seus eventos". Basta inserir esse código em "Suas inscrições" para confirmar frequência.',
+      desc: 'Após o horário de início do evento, o docente organizador pode gerar um código único de 5 dígitos (ex: A1B2C) na aba "Seus eventos". Os participantes têm até 24 horas após o término do evento para inserir esse código em "Suas inscrições" e confirmar frequência.',
     },
     {
       icon: Award,

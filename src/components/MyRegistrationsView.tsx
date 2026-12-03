@@ -23,11 +23,28 @@ import {
 } from '../types';
 import { formatShortDate } from './EventCard';
 
+const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function isWithin24hCodeWindow(event: EventItem): boolean {
+  if (event.status === EventStatus.Cancelado || event.status === EventStatus.EmBreve) {
+    return false;
+  }
+  const endDateStr = (event.endDate || event.startDate || '').trim();
+  const endTimeStr = (event.endTime || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(endDateStr) && /^\d{2}:\d{2}$/.test(endTimeStr)) {
+    const endMs = new Date(`${endDateStr}T${endTimeStr}:00-03:00`).getTime();
+    if (!Number.isNaN(endMs) && Date.now() > endMs + ATTENDANCE_CODE_WINDOW_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
 interface MyRegistrationsViewProps {
   user: UserAccount;
   events: EventItem[];
   registrations: Registration[];
-  onOpenDetail: (eventId: string) => void;
+  onOpenDetail: (eventId: string, subeventId?: string) => void;
   onCheckIn: (registrationId: string, code: string) => Promise<void>;
   onOpenCertificate: (cert: CertificateData) => void;
 }
@@ -66,10 +83,11 @@ export function MyRegistrationsView({
     const title = (sub ? sub.title : event.title).toLowerCase();
     if (query.trim() && !title.includes(query.toLowerCase())) return false;
 
+    const stillOpenForCode = reg.status !== 'presente' && isWithin24hCodeWindow(event);
     const isPast =
-      event.status === EventStatus.Finalizado ||
+      reg.status === 'presente' ||
       event.status === EventStatus.Cancelado ||
-      reg.status === 'presente';
+      (event.status === EventStatus.Finalizado && !stillOpenForCode);
     return tab === 'past' ? isPast : !isPast;
   });
 
@@ -231,9 +249,14 @@ export function MyRegistrationsView({
                           {reg.status === 'presente' ? 'Presença confirmada' : event.status}
                         </span>
                         {sub && (
-                          <span className="text-[11px] text-sky-600 font-medium truncate">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDetail(event.id)}
+                            className="text-[11px] text-sky-600 font-semibold hover:underline truncate cursor-pointer"
+                            title={`Abrir evento principal: ${event.title}`}
+                          >
                             · {event.title}
-                          </span>
+                          </button>
                         )}
                       </div>
 
@@ -263,7 +286,7 @@ export function MyRegistrationsView({
                       </span>
                       <button
                         type="button"
-                        onClick={() => onOpenDetail(event.id)}
+                        onClick={() => onOpenDetail(event.id, sub?.id)}
                         className="inline-flex items-center gap-0.5 text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                       >
                         Mais informações
@@ -306,6 +329,24 @@ export function MyRegistrationsView({
                         </button>
                       )}
                     </>
+                  ) : event.status === EventStatus.Cancelado ? (
+                    <div className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium text-center">
+                      Evento cancelado
+                    </div>
+                  ) : event.status === EventStatus.EmBreve ? (
+                    <>
+                      <div className="px-3 py-2 rounded-xl border border-dashed border-sky-200 bg-sky-50/60 text-center text-xs text-sky-700">
+                        Aguardando início do evento...
+                      </div>
+                      <div className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#EBF9EF] text-emerald-800 text-xs font-semibold">
+                        <Check className="w-3.5 h-3.5" />
+                        Cadastrado
+                      </div>
+                    </>
+                  ) : !isWithin24hCodeWindow(event) ? (
+                    <div className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center">
+                      Prazo de 24h para validar presença encerrado
+                    </div>
                   ) : event.eventCode ? (
                     <>
                       <div className="flex gap-1.5">
@@ -318,7 +359,7 @@ export function MyRegistrationsView({
                               [reg.id]: e.target.value.toUpperCase(),
                             }))
                           }
-                          placeholder={`Ex: ${event.eventCode}`}
+                          placeholder="Ex: A1B2C"
                           className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-200 text-center font-mono text-xs uppercase focus:outline-none focus:border-emerald-500"
                         />
                         <button
@@ -334,7 +375,7 @@ export function MyRegistrationsView({
                         <p className="text-[11px] text-rose-600 text-center">{errorMap[reg.id]}</p>
                       )}
                       <div className="text-center text-[11px] text-slate-500">
-                        Digite o código informado no evento para liberar seu certificado.
+                        Digite o código (em até 24h após o término) para liberar seu certificado.
                       </div>
                     </>
                   ) : (

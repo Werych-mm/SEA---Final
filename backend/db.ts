@@ -1,8 +1,9 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Pool, PoolClient } from 'pg';
 import { hashPassword } from './auth';
-import { getDatabaseSslConfig, getDatabaseUrl } from './config';
+import { getDatabaseSslConfig, getDatabaseUrl, hydrateSessionSecret } from './config';
 import { createInitialDb } from './seed';
 import {
   DatabaseSchema,
@@ -19,6 +20,7 @@ import {
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'sea-ifce-db.json');
+const SESSION_KEY_FILE = path.join(DATA_DIR, 'sea-session.key');
 
 const POSTGRES_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -105,6 +107,11 @@ CREATE TABLE IF NOT EXISTS pending_email_changes (
   attempts INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_events_organizer ON events(organizer_id);
 CREATE INDEX IF NOT EXISTS idx_registrations_event ON registrations(event_id);
 CREATE INDEX IF NOT EXISTS idx_registrations_user ON registrations(user_id);
@@ -133,10 +140,32 @@ function getPgPool(): Pool {
   return global._seaPostgresPool;
 }
 
+function ensureLocalSessionSecret(): void {
+  if (process.env.SESSION_SECRET?.trim()) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (fs.existsSync(SESSION_KEY_FILE)) {
+      const existing = fs.readFileSync(SESSION_KEY_FILE, 'utf-8').trim();
+      if (existing) {
+        hydrateSessionSecret(existing);
+        return;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(SESSION_KEY_FILE, generated, 'utf-8');
+    hydrateSessionSecret(generated);
+  } catch {
+    // fallback to runtime secret
+  }
+}
+
 function loadJsonDb(): DatabaseSchema {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+  ensureLocalSessionSecret();
   if (!fs.existsSync(DB_FILE)) {
     const initial = createInitialDb();
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
@@ -583,6 +612,19 @@ export class DbStorage {
       const client = await pool.connect();
       try {
         await client.query(POSTGRES_SCHEMA_SQL);
+        if (!process.env.SESSION_SECRET?.trim()) {
+          const generated = crypto.randomBytes(32).toString('hex');
+          await client.query(
+            `INSERT INTO app_meta (key, value) VALUES ('session_secret', $1) ON CONFLICT (key) DO NOTHING`,
+            [generated]
+          );
+          const metaRes = await client.query<{ value: string }>(
+            `SELECT value FROM app_meta WHERE key = 'session_secret'`
+          );
+          if (metaRes.rows[0]?.value) {
+            hydrateSessionSecret(metaRes.rows[0].value);
+          }
+        }
         const countRes = await client.query<{ total: number }>(
           'SELECT COUNT(*)::int AS total FROM users'
         );

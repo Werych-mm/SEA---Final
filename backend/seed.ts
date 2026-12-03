@@ -25,11 +25,57 @@ export function parseMinutes(timeStr: string): number | null {
   return h * 60 + min;
 }
 
+export function parseCampusDateTimeMs(dateStr: string, timeStr: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test((dateStr || '').trim())) return null;
+  if (!/^\d{2}:\d{2}$/.test((timeStr || '').trim())) return null;
+  const ms = new Date(`${dateStr.trim()}T${timeStr.trim()}:00-03:00`).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+
+export const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function isWithinAttendanceCodeWindow(
+  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'status'>,
+  nowMs = Date.now()
+): { allowed: boolean; reason?: 'cancelled' | 'not_started' | 'expired' } {
+  if (evt.status === EventStatus.Cancelado) {
+    return { allowed: false, reason: 'cancelled' };
+  }
+  const startMs = parseCampusDateTimeMs(evt.startDate, evt.startTime);
+  if (startMs !== null && nowMs < startMs) {
+    return { allowed: false, reason: 'not_started' };
+  }
+  const endMs = parseCampusDateTimeMs(evt.endDate || evt.startDate, evt.endTime);
+  if (endMs !== null && nowMs > endMs + ATTENDANCE_CODE_WINDOW_MS) {
+    return { allowed: false, reason: 'expired' };
+  }
+  return { allowed: true };
+}
+
+export function computeAutomaticEventStatus(
+  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'status'>,
+  nowMs = Date.now()
+): EventStatus {
+  if (evt.status === EventStatus.Cancelado) {
+    return EventStatus.Cancelado;
+  }
+  const startMs = parseCampusDateTimeMs(evt.startDate, evt.startTime);
+  const endMs = parseCampusDateTimeMs(evt.endDate || evt.startDate, evt.endTime);
+  if (endMs !== null && nowMs >= endMs) {
+    return EventStatus.Finalizado;
+  }
+  if (startMs !== null && nowMs >= startMs) {
+    return EventStatus.EmAndamento;
+  }
+  return EventStatus.EmBreve;
+}
+
 export function validateAndComputeEventWorkload(params: {
   startDate: string;
   endDate: string;
   startTime: string;
   endTime: string;
+  requireFutureStart?: boolean;
 }): { error?: string; computedHours: number } {
   const sDate = (params.startDate || '').trim();
   const eDate = (params.endDate || params.startDate || '').trim();
@@ -47,6 +93,19 @@ export function validateAndComputeEventWorkload(params: {
       error: 'A hora final deve ser posterior à hora inicial.',
       computedHours: 0,
     };
+  }
+
+  if (params.requireFutureStart) {
+    const startMs = parseCampusDateTimeMs(sDate, params.startTime);
+    if (startMs === null) {
+      return { error: 'Informe uma data inicial válida.', computedHours: 0 };
+    }
+    if (startMs < Date.now() - 60_000) {
+      return {
+        error: 'Não é possível criar um evento em data ou horário que já passou.',
+        computedHours: 0,
+      };
+    }
   }
 
   let days = 1;
@@ -175,10 +234,10 @@ export function createInitialDb(): DatabaseSchema {
         'Encontro acadêmico anual reunindo palestras, sessões técnicas de artigos científicos e oficinas práticas de prototipagem eletrônica, inteligência artificial e desenvolvimento web sustentável.',
       bannerUrl: POSTER_TECH,
       location: 'Auditório Principal — Bloco A',
-      startDate: '2026-11-24',
-      endDate: '2026-11-26',
+      startDate: '2026-12-03',
+      endDate: '2026-12-05',
       startTime: '08:30',
-      endTime: '17:30',
+      endTime: '22:00',
       maxSlots: 120,
       registeredCount: 84,
       eventType: EventType.Palestra,
@@ -195,8 +254,8 @@ export function createInitialDb(): DatabaseSchema {
           description: 'Sessão prática de sensores ambientais conectados à nuvem.',
           bannerUrl: POSTER_ROBOTICA,
           location: 'Laboratório de Hardware 02',
-          startDate: '2026-11-25',
-          endDate: '2026-11-25',
+          startDate: '2026-12-04',
+          endDate: '2026-12-04',
           startTime: '14:00',
           endTime: '17:00',
           maxSlots: 30,
@@ -218,8 +277,8 @@ export function createInitialDb(): DatabaseSchema {
         'Roda orientativa sobre prevenção à saúde no ambiente escolar, ergonomia nos estudos e estratégias práticas de equilíbrio emocional durante o semestre letivo.',
       bannerUrl: POSTER_HEALTH,
       location: 'Auditório Principal',
-      startDate: '2026-11-18',
-      endDate: '2026-11-18',
+      startDate: '2026-12-10',
+      endDate: '2026-12-10',
       startTime: '14:00',
       endTime: '16:00',
       maxSlots: 60,
@@ -243,8 +302,8 @@ export function createInitialDb(): DatabaseSchema {
         'Roda de conversa interdisciplinar com estudantes, docentes e escritores do Cariri e Centro-Sul sobre memória cultural, inclusão e produção literária contemporânea.',
       bannerUrl: POSTER_VOZES,
       location: 'Biblioteca Central — Sala Multimeios',
-      startDate: '2026-11-20',
-      endDate: '2026-11-20',
+      startDate: '2026-12-12',
+      endDate: '2026-12-12',
       startTime: '15:30',
       endTime: '17:30',
       maxSlots: 45,
@@ -268,8 +327,8 @@ export function createInitialDb(): DatabaseSchema {
         'Introdução à cinemática de manipuladores robóticos, controle PID embarcado e programação em C++ para sistemas mecatrônicos.',
       bannerUrl: POSTER_ROBOTICA,
       location: 'Laboratório de Automação — Bloco C',
-      startDate: '2026-11-28',
-      endDate: '2026-11-29',
+      startDate: '2026-12-15',
+      endDate: '2026-12-16',
       startTime: '08:00',
       endTime: '12:00',
       maxSlots: 25,
@@ -318,8 +377,8 @@ export function createInitialDb(): DatabaseSchema {
         'Workshop prático para estruturar resumos expandidos, artigos completos e citações científicas para periódicos e anais de congressos.',
       bannerUrl: POSTER_EXTENSAO,
       location: 'Sala 04 — Pós-Graduação',
-      startDate: '2026-11-22',
-      endDate: '2026-11-22',
+      startDate: '2026-12-18',
+      endDate: '2026-12-18',
       startTime: '09:00',
       endTime: '12:00',
       maxSlots: 40,
@@ -343,8 +402,8 @@ export function createInitialDb(): DatabaseSchema {
         'Exposição aberta de grupos artísticos, projetos de extensão comunitária e torneios estudantis integrados ao calendário acadêmico.',
       bannerUrl: POSTER_VOZES,
       location: 'Ginásio Poliesportivo — IFCE Cedro',
-      startDate: '2026-12-03',
-      endDate: '2026-12-03',
+      startDate: '2026-12-20',
+      endDate: '2026-12-20',
       startTime: '13:30',
       endTime: '17:30',
       maxSlots: 150,
@@ -425,7 +484,7 @@ export function createInitialDb(): DatabaseSchema {
       senderName: 'Sistema SEA',
       title: 'Lembrete de início',
       message:
-        'O evento "XI Semana de Tecnologia e Inovação" está com credenciamento aberto (código Q87OP).',
+        'O evento "XI Semana de Tecnologia e Inovação" já está com credenciamento aberto no Auditório Principal.',
       timestamp: '16 de Nov às 13:10',
       read: false,
       type: 'reminder',

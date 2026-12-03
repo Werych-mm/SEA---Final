@@ -9,6 +9,7 @@ import {
   MapPin,
   Users,
   Camera,
+  X,
 } from 'lucide-react';
 import { EventItem, EventStatus, UserAccount, UserRole, canViewerFollowUser } from '../types';
 import { formatShortDate } from './EventCard';
@@ -16,6 +17,7 @@ import { formatShortDate } from './EventCard';
 interface ProfileViewProps {
   profileUser: UserAccount;
   currentUser: UserAccount;
+  allUsers?: UserAccount[];
   events: EventItem[];
   onBack: () => void;
   onEditProfile: () => void;
@@ -32,6 +34,7 @@ interface ProfileViewProps {
 export function ProfileView({
   profileUser,
   currentUser,
+  allUsers = [],
   events,
   onBack,
   onSaveOwnProfile,
@@ -49,10 +52,12 @@ export function ProfileView({
   const [avatarInput, setAvatarInput] = useState(profileUser.avatarUrl);
   const [saving, setSaving] = useState(false);
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
 
   useEffect(() => {
     setInlineEditing(false);
     setShowAllEvents(false);
+    setFollowersModalOpen(false);
     setNameInput(profileUser.name);
     setRoleTitleInput(profileUser.roleTitle);
     setBioInput(profileUser.bio);
@@ -261,9 +266,21 @@ export function ProfileView({
                       <p className="text-sm text-slate-500 mt-0.5">{profileUser.roleTitle}</p>
                     </>
                   )}
-                  <div className="text-xs font-semibold text-slate-700 mt-2 tabular-nums">
-                    {profileUser.followers.length} seguidores
-                  </div>
+                  {profileUser.role === UserRole.Estudante ||
+                  profileUser.role === UserRole.Externo ? (
+                    <div className="text-xs font-semibold text-slate-700 mt-2 tabular-nums">
+                      {profileUser.following.length} seguindo
+                    </div>
+                  ) : isOwn ? (
+                    <button
+                      type="button"
+                      onClick={() => setFollowersModalOpen(true)}
+                      className="text-xs font-semibold text-slate-700 hover:text-emerald-700 hover:underline mt-2 tabular-nums cursor-pointer"
+                    >
+                      {profileUser.followers.length}{' '}
+                      {profileUser.followers.length === 1 ? 'seguidor' : 'seguidores'}
+                    </button>
+                  ) : null}
 
                   {!isOwn && canFollowTarget && (
                     <button
@@ -425,6 +442,65 @@ export function ProfileView({
           </div>
         )}
       </div>
+
+      {followersModalOpen && isOwn && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 border border-slate-100 relative">
+            <button
+              type="button"
+              onClick={() => setFollowersModalOpen(false)}
+              aria-label="Fechar lista de seguidores"
+              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="font-display text-lg font-bold text-slate-900">Seus seguidores</h3>
+            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              {profileUser.followers.length}{' '}
+              {profileUser.followers.length === 1 ? 'seguidor' : 'seguidores'}
+            </p>
+
+            <div className="mt-4 max-h-64 overflow-y-auto space-y-2.5">
+              {profileUser.followers.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
+                  Você ainda não possui seguidores.
+                </div>
+              ) : (
+                profileUser.followers.map((fid) => {
+                  const follower = allUsers.find((u) => u.id === fid);
+                  if (!follower) return null;
+                  return (
+                    <div
+                      key={fid}
+                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-[#EBF9EF] border border-[#8CE8A4] overflow-hidden flex items-center justify-center text-xs font-bold text-emerald-800 shrink-0">
+                        {follower.avatarUrl ? (
+                          <img
+                            src={follower.avatarUrl}
+                            alt={follower.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          follower.name.charAt(0)
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {follower.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {follower.roleTitle}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

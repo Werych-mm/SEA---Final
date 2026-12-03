@@ -23,6 +23,7 @@ import { UserAccount, UserRole } from '../types';
 interface SettingsViewProps {
   user: UserAccount;
   initialTab?: 'perfil' | 'conta' | 'notificacoes' | 'sobre';
+  onTabChange?: (tab: 'perfil' | 'conta' | 'notificacoes' | 'sobre') => void;
   onUpdateUser: (updates: Partial<UserAccount>) => Promise<void>;
   onRequestEmailChange: (
     currentPassword: string,
@@ -41,6 +42,7 @@ interface SettingsViewProps {
 export function SettingsView({
   user,
   initialTab = 'perfil',
+  onTabChange,
   onUpdateUser,
   onRequestEmailChange,
   onConfirmEmailChange,
@@ -99,6 +101,11 @@ export function SettingsView({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  function selectTab(tab: 'perfil' | 'conta' | 'notificacoes' | 'sobre') {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  }
 
   function notifySaved() {
     setSavedNotice(true);
@@ -257,7 +264,7 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab('perfil');
+                      selectTab('perfil');
                       setEditingProfile(false);
                     }}
                     className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
@@ -270,7 +277,7 @@ export function SettingsView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('conta')}
+                    onClick={() => selectTab('conta')}
                     className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
                       activeTab === 'conta'
                         ? 'bg-slate-200/80 text-slate-900 font-semibold'
@@ -285,7 +292,7 @@ export function SettingsView({
 
             <button
               type="button"
-              onClick={() => setActiveTab('notificacoes')}
+              onClick={() => selectTab('notificacoes')}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer ${
                 activeTab === 'notificacoes'
                   ? 'bg-slate-200/80 text-slate-900 font-semibold'
@@ -298,7 +305,7 @@ export function SettingsView({
 
             <button
               type="button"
-              onClick={() => setActiveTab('sobre')}
+              onClick={() => selectTab('sobre')}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer ${
                 activeTab === 'sobre'
                   ? 'bg-slate-200/80 text-slate-900 font-semibold'
@@ -869,8 +876,8 @@ export function SettingsView({
                     </>
                   ) : (
                     <>
-                      O servidor SMTP não está configurado neste ambiente. Utilize o código abaixo
-                      para validar <strong>{pendingNewEmail}</strong>:
+                      O envio automático por e-mail está indisponível neste servidor no momento.
+                      Utilize o código abaixo para validar <strong>{pendingNewEmail}</strong>:
                     </>
                   )}
                 </p>

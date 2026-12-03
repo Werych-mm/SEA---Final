@@ -9,7 +9,7 @@ import {
   Edit3,
   Clock,
 } from 'lucide-react';
-import { EventItem, EventStatus, EventType, SubeventItem, UserAccount } from '../types';
+import { EventItem, EventType, SubeventItem, UserAccount } from '../types';
 
 const PRESET_BANNERS = [
   {
@@ -41,6 +41,22 @@ interface CreateEventViewProps {
   onCancel: () => void;
 }
 
+function getCampusTodayStr(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function parseCampusDateTimeMs(dateStr: string, timeStr: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test((dateStr || '').trim())) return null;
+  if (!/^\d{2}:\d{2}$/.test((timeStr || '').trim())) return null;
+  const ms = new Date(`${dateStr.trim()}T${timeStr.trim()}:00-03:00`).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+
 function parseTimeToMinutes(timeStr: string): number | null {
   const match = /^(\d{2}):(\d{2})$/.exec((timeStr || '').trim());
   if (!match) return null;
@@ -54,7 +70,8 @@ function computeWorkloadAndValidate(
   startDate: string,
   endDate: string,
   startTime: string,
-  endTime: string
+  endTime: string,
+  requireFutureStart = false
 ): { hours: number; error: string | null } {
   const sDate = (startDate || '').trim();
   const eDate = (endDate || startDate || '').trim();
@@ -78,6 +95,22 @@ function computeWorkloadAndValidate(
       hours: 0,
       error: 'A hora final deve ser posterior à hora inicial.',
     };
+  }
+
+  if (requireFutureStart && sDate) {
+    const startMs = parseCampusDateTimeMs(sDate, startTime);
+    if (startMs === null) {
+      return {
+        hours: 0,
+        error: 'Informe uma data inicial válida.',
+      };
+    }
+    if (startMs < Date.now() - 60_000) {
+      return {
+        hours: 0,
+        error: 'Não é possível criar um evento em data ou horário que já passou.',
+      };
+    }
   }
 
   let days = 1;
@@ -144,12 +177,25 @@ export function CreateEventView({
   const [formError, setFormError] = useState<string | null>(null);
   const [subError, setSubError] = useState<string | null>(null);
 
-  const mainTimeStatus = computeWorkloadAndValidate(startDate, endDate, startTime, endTime);
+  const campusTodayStr = getCampusTodayStr();
+  const startScheduleChanged =
+    !editingEvent ||
+    startDate !== editingEvent.startDate ||
+    startTime !== editingEvent.startTime;
+
+  const mainTimeStatus = computeWorkloadAndValidate(
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+    startScheduleChanged
+  );
   const subTimeStatus = computeWorkloadAndValidate(
     subStartDate || startDate,
     subEndDate || subStartDate || startDate,
     subStartTime,
-    subEndTime
+    subEndTime,
+    !editingEvent
   );
 
   function syncWorkloadFromSchedule(
@@ -158,11 +204,16 @@ export function CreateEventView({
     nextStartTime: string,
     nextEndTime: string
   ) {
+    const nextStartChanged =
+      !editingEvent ||
+      nextStartDate !== editingEvent.startDate ||
+      nextStartTime !== editingEvent.startTime;
     const result = computeWorkloadAndValidate(
       nextStartDate,
       nextEndDate,
       nextStartTime,
-      nextEndTime
+      nextEndTime,
+      nextStartChanged
     );
     if (!result.error && result.hours > 0) {
       setWorkloadHours(String(result.hours));
@@ -262,7 +313,6 @@ export function CreateEventView({
           maxSlots: Number(maxSlots) || 50,
           workloadHours: Number(workloadHours) || mainTimeStatus.hours,
           eventType,
-          status: editingEvent?.status || EventStatus.EmAndamento,
           institutionalOnly,
           generateCertificate,
           subevents,
@@ -383,6 +433,7 @@ export function CreateEventView({
               <input
                 type="date"
                 required
+                min={editingEvent ? undefined : campusTodayStr}
                 value={startDate}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -398,7 +449,7 @@ export function CreateEventView({
               </label>
               <input
                 type="date"
-                min={startDate || undefined}
+                min={startDate || (editingEvent ? undefined : campusTodayStr)}
                 value={endDate}
                 onChange={(e) => {
                   const val = e.target.value;

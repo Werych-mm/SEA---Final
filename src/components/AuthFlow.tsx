@@ -892,7 +892,7 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
 
               {!emailSent && demoCode && (
                 <div className="mt-3 rounded-xl bg-[#EEFBF2] border border-[#A6DFB6] px-3 py-2 text-center text-xs text-emerald-900">
-                  Pré-visualização (SMTP não configurado):{' '}
+                  Código de verificação:{' '}
                   <span className="font-mono font-bold tracking-widest">{demoCode}</span>
                 </div>
               )}

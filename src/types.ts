@@ -139,9 +139,6 @@ export interface CertificateData {
   paperTitle?: string;
 }
 
-export function canViewerFollowUser(viewerRole: UserRole, targetRole: UserRole): boolean {
-  if (viewerRole === UserRole.Admin || viewerRole === UserRole.Docente) {
-    return true;
-  }
+export function canViewerFollowUser(_viewerRole: UserRole, targetRole: UserRole): boolean {
   return targetRole === UserRole.Docente || targetRole === UserRole.Admin;
 }

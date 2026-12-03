@@ -3,7 +3,6 @@ import {
   Users,
   Calendar,
   Search,
-  Filter,
   Edit3,
   Ban,
   Trash2,
@@ -361,14 +360,6 @@ export function AdminManagementView({
             ))
           )}
         </select>
-
-        <button
-          type="submit"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300/80 text-slate-900 font-semibold text-xs transition-colors cursor-pointer"
-        >
-          <Filter className="w-3.5 h-3.5" />
-          Filtrar
-        </button>
       </form>
 
       {/* Main Data Table Card */}

@@ -12,8 +12,13 @@ import {
 } from './auth';
 import { getAllowedCorsOrigins } from './config';
 import { dbStorage } from './db';
-import { sendVerificationEmail } from './mailer';
-import { POSTER_TECH, validateAndComputeEventWorkload } from './seed';
+import { getMailerStatus, sendVerificationEmail } from './mailer';
+import {
+  computeAutomaticEventStatus,
+  isWithinAttendanceCodeWindow,
+  POSTER_TECH,
+  validateAndComputeEventWorkload,
+} from './seed';
 import {
   DatabaseSchema,
   EventItem,
@@ -65,22 +70,44 @@ function corsMiddleware(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
+function syncEventStatuses(db: DatabaseSchema): boolean {
+  let changed = false;
+  const nowMs = Date.now();
+  for (const evt of db.events) {
+    const nextStatus = computeAutomaticEventStatus(evt, nowMs);
+    if (evt.status !== nextStatus) {
+      evt.status = nextStatus;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function createBackendApp(): express.Express {
   const app = express();
   app.use(corsMiddleware);
   app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/health', (_req, res) => {
+    const mailer = getMailerStatus();
     res.json({
       status: 'ok',
       database: dbStorage.mode,
+      emailProvider: mailer.provider,
     });
   });
 
   // Bootstrap application data
   app.get('/api/bootstrap', async (req, res) => {
     try {
-      const db = await dbStorage.read();
+      let db = await dbStorage.read();
+      if (syncEventStatuses(db)) {
+        const synced = await dbStorage.transact((fresh) => {
+          syncEventStatuses(fresh);
+          return fresh;
+        });
+        db = synced.result;
+      }
       const currentUser = getBearerUser(req, db);
       if (!currentUser) {
         res.json({
@@ -95,8 +122,16 @@ export function createBackendApp(): express.Express {
 
       const canSeeAllUsers =
         currentUser.role === UserRole.Admin || currentUser.role === UserRole.Docente;
+      const sanitizeWithPrivacy = (u: StoredUser) => {
+        const clean = sanitizeUser(u);
+        if (u.id !== currentUser.id) {
+          return { ...clean, followers: [] };
+        }
+        return clean;
+      };
+
       const visibleUsers = canSeeAllUsers
-        ? db.users.map(sanitizeUser)
+        ? db.users.map(sanitizeWithPrivacy)
         : db.users
             .filter(
               (u) =>
@@ -104,7 +139,7 @@ export function createBackendApp(): express.Express {
                 u.role === UserRole.Docente ||
                 u.role === UserRole.Admin
             )
-            .map(sanitizeUser);
+            .map(sanitizeWithPrivacy);
 
       res.json({
         user: sanitizeUser(currentUser),
@@ -716,14 +751,10 @@ export function createBackendApp(): express.Express {
         if (target.id === authUser.id) {
           throw new HttpError(400, 'Não é possível seguir o próprio perfil.');
         }
-        if (
-          (authUser.role === UserRole.Estudante || authUser.role === UserRole.Externo) &&
-          target.role !== UserRole.Docente &&
-          target.role !== UserRole.Admin
-        ) {
+        if (target.role !== UserRole.Docente && target.role !== UserRole.Admin) {
           throw new HttpError(
             403,
-            'Estudantes e participantes externos só podem seguir docentes e administradores.'
+            'Apenas docentes e administradores podem ser seguidos.'
           );
         }
 
@@ -778,6 +809,7 @@ export function createBackendApp(): express.Express {
           endDate,
           startTime,
           endTime,
+          requireFutureStart: true,
         });
         if (mainValidation.error) {
           throw new HttpError(400, mainValidation.error);
@@ -791,6 +823,7 @@ export function createBackendApp(): express.Express {
             endDate: sub.endDate || sub.startDate || endDate,
             startTime: sub.startTime || '14:00',
             endTime: sub.endTime || '17:00',
+            requireFutureStart: true,
           });
           if (subValidation.error) {
             throw new HttpError(400, `Subevento "${sub.title}": ${subValidation.error}`);
@@ -803,6 +836,14 @@ export function createBackendApp(): express.Express {
                 : subValidation.computedHours,
           });
         }
+
+        const computedStatus = computeAutomaticEventStatus({
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          status: EventStatus.EmBreve,
+        });
 
         const created: EventItem = {
           id: `evt-${Date.now()}`,
@@ -820,7 +861,7 @@ export function createBackendApp(): express.Express {
           maxSlots: Number(body.maxSlots) || 50,
           registeredCount: 0,
           eventType: body.eventType || EventType.Palestra,
-          status: body.status || EventStatus.EmAndamento,
+          status: computedStatus,
           institutionalOnly: Boolean(body.institutionalOnly),
           generateCertificate: body.generateCertificate !== false,
           workloadHours:
@@ -883,12 +924,15 @@ export function createBackendApp(): express.Express {
         const nextEndDate = allowedUpdates.endDate ?? found.endDate;
         const nextStartTime = allowedUpdates.startTime ?? found.startTime;
         const nextEndTime = allowedUpdates.endTime ?? found.endTime;
+        const startScheduleChanged =
+          nextStartDate !== found.startDate || nextStartTime !== found.startTime;
 
         const validation = validateAndComputeEventWorkload({
           startDate: nextStartDate,
           endDate: nextEndDate,
           startTime: nextStartTime,
           endTime: nextEndTime,
+          requireFutureStart: startScheduleChanged,
         });
         if (validation.error) {
           throw new HttpError(400, validation.error);
@@ -909,6 +953,7 @@ export function createBackendApp(): express.Express {
         }
 
         Object.assign(found, allowedUpdates);
+        found.status = computeAutomaticEventStatus(found);
         return found;
       });
 
@@ -1022,11 +1067,12 @@ export function createBackendApp(): express.Express {
     }
   });
 
-  // Generate check-in attendance code
+  // Generate check-in attendance code (allowed at any time once event has started)
   app.post('/api/events/:id/generate-code', async (req, res) => {
     try {
       const eventId = req.params.id;
       const { result: evt } = await dbStorage.transact((db) => {
+        syncEventStatuses(db);
         const authUser = getBearerUser(req, db);
         if (!authUser) {
           throw new HttpError(401, 'Autenticação necessária.');
@@ -1038,10 +1084,22 @@ export function createBackendApp(): express.Express {
         if (authUser.role !== UserRole.Admin && found.organizerId !== authUser.id) {
           throw new HttpError(403, 'Sem permissão para gerar código deste evento.');
         }
+        const windowCheck = isWithinAttendanceCodeWindow(found);
+        if (!windowCheck.allowed) {
+          if (windowCheck.reason === 'cancelled') {
+            throw new HttpError(400, 'Não é possível gerar código para um evento cancelado.');
+          }
+          if (windowCheck.reason === 'not_started') {
+            throw new HttpError(400, 'O código de presença só pode ser gerado após o início do evento.');
+          }
+          throw new HttpError(
+            400,
+            'O prazo de 24 horas após o término do evento para gerar o código já encerrou.'
+          );
+        }
         if (!found.eventCode) {
           found.eventCode = randomCode(5);
         }
-        found.status = EventStatus.EmAndamento;
         return found;
       });
 
@@ -1056,40 +1114,6 @@ export function createBackendApp(): express.Express {
     }
   });
 
-  // Finish event
-  app.post('/api/events/:id/finish', async (req, res) => {
-    try {
-      const eventId = req.params.id;
-      const { result: evt } = await dbStorage.transact((db) => {
-        const authUser = getBearerUser(req, db);
-        if (!authUser) {
-          throw new HttpError(401, 'Autenticação necessária.');
-        }
-        const found = db.events.find((e) => e.id === eventId);
-        if (!found) {
-          throw new HttpError(404, 'Evento não encontrado.');
-        }
-        if (authUser.role !== UserRole.Admin && found.organizerId !== authUser.id) {
-          throw new HttpError(403, 'Sem permissão para finalizar este evento.');
-        }
-        if (!found.eventCode) {
-          found.eventCode = randomCode(5);
-        }
-        found.status = EventStatus.Finalizado;
-        return found;
-      });
-
-      res.json({ event: evt });
-    } catch (err) {
-      if (err instanceof HttpError) {
-        res.status(err.status).json({ error: err.message });
-        return;
-      }
-      const msg = err instanceof Error ? err.message : 'Erro ao finalizar evento.';
-      res.status(500).json({ error: msg });
-    }
-  });
-
   // Register in event (or subevent)
   app.post('/api/events/:id/register', async (req, res) => {
     try {
@@ -1097,6 +1121,7 @@ export function createBackendApp(): express.Express {
       const { subeventId } = req.body as { subeventId?: string };
 
       const { result } = await dbStorage.transact((db) => {
+        syncEventStatuses(db);
         const authUser = getBearerUser(req, db);
         if (!authUser) {
           throw new HttpError(401, 'Autenticação necessária.');
@@ -1104,6 +1129,9 @@ export function createBackendApp(): express.Express {
         const evt = db.events.find((e) => e.id === eventId);
         if (!evt) {
           throw new HttpError(404, 'Evento não encontrado.');
+        }
+        if (evt.status === EventStatus.Cancelado || evt.status === EventStatus.Finalizado) {
+          throw new HttpError(400, 'As inscrições para este evento já foram encerradas.');
         }
 
         if (evt.institutionalOnly && authUser.role === UserRole.Externo) {
@@ -1128,6 +1156,12 @@ export function createBackendApp(): express.Express {
           const sub = evt.subevents.find((s) => s.id === subeventId);
           if (!sub) {
             throw new HttpError(404, 'Subevento não encontrado.');
+          }
+          if (sub.institutionalOnly && authUser.role === UserRole.Externo) {
+            throw new HttpError(
+              403,
+              'Este subevento é exclusivo para estudantes e docentes cadastrados no IFCE.'
+            );
           }
           if (sub.registeredCount >= sub.maxSlots) {
             throw new HttpError(400, 'Não há mais vagas disponíveis para este subevento.');
@@ -1216,6 +1250,7 @@ export function createBackendApp(): express.Express {
       const { code } = req.body as { code: string };
 
       const { result: reg } = await dbStorage.transact((db) => {
+        syncEventStatuses(db);
         const authUser = getBearerUser(req, db);
         if (!authUser) {
           throw new HttpError(401, 'Autenticação necessária.');
@@ -1230,6 +1265,19 @@ export function createBackendApp(): express.Express {
         const evt = db.events.find((e) => e.id === foundReg.eventId);
         if (!evt) {
           throw new HttpError(404, 'Evento não encontrado.');
+        }
+        const windowCheck = isWithinAttendanceCodeWindow(evt);
+        if (!windowCheck.allowed) {
+          if (windowCheck.reason === 'cancelled') {
+            throw new HttpError(400, 'Este evento foi cancelado.');
+          }
+          if (windowCheck.reason === 'not_started') {
+            throw new HttpError(400, 'O evento ainda não foi iniciado para validação de presença.');
+          }
+          throw new HttpError(
+            400,
+            'O prazo de 24 horas após o término do evento para validar presença já encerrou.'
+          );
         }
 
         const cleanCode = (code || '').trim().toUpperCase();
@@ -1267,6 +1315,7 @@ export function createBackendApp(): express.Express {
       const registrationId = req.params.id;
 
       const { result } = await dbStorage.transact((db) => {
+        syncEventStatuses(db);
         const authUser = getBearerUser(req, db);
         if (!authUser) {
           throw new HttpError(401, 'Autenticação necessária.');
@@ -1282,6 +1331,12 @@ export function createBackendApp(): express.Express {
         if (authUser.role !== UserRole.Admin && evt.organizerId !== authUser.id) {
           throw new HttpError(403, 'Sem permissão para alterar presença neste evento.');
         }
+        if (evt.status === EventStatus.Cancelado) {
+          throw new HttpError(400, 'Não é possível alterar presença de um evento cancelado.');
+        }
+        if (evt.status === EventStatus.EmBreve) {
+          throw new HttpError(400, 'A presença só pode ser marcada após o início do evento.');
+        }
 
         if (reg.status === 'presente') {
           reg.status = 'cadastrado';
@@ -1289,8 +1344,13 @@ export function createBackendApp(): express.Express {
           reg.checkedInAt = undefined;
           reg.certificateCode = undefined;
         } else {
-          const code = evt.eventCode || randomCode(5);
-          evt.eventCode = code;
+          const withinWindow = isWithinAttendanceCodeWindow(evt).allowed;
+          const code =
+            evt.eventCode ||
+            (withinWindow ? randomCode(5) : 'MANUAL');
+          if (withinWindow && !evt.eventCode) {
+            evt.eventCode = code;
+          }
           reg.status = 'presente';
           reg.checkedInCode = code;
           reg.checkedInAt = new Date().toISOString();

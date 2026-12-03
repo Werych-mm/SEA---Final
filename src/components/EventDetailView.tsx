@@ -20,10 +20,12 @@ import { formatShortDate } from './EventCard';
 
 interface EventDetailViewProps {
   event: EventItem;
+  selectedSubeventId?: string | null;
   currentUser: UserAccount;
   organizer?: UserAccount;
   registrations: Registration[];
   onBack: () => void;
+  onSelectSubevent?: (subeventId?: string) => void;
   onRegister: (eventId: string, subeventId?: string) => Promise<void>;
   onUnregister: (eventId: string, subeventId?: string) => Promise<void>;
   onToggleFollow: (organizerId: string) => Promise<void>;
@@ -35,10 +37,12 @@ interface EventDetailViewProps {
 
 export function EventDetailView({
   event,
+  selectedSubeventId,
   currentUser,
   organizer,
   registrations,
   onBack,
+  onSelectSubevent,
   onRegister,
   onUnregister,
   onToggleFollow,
@@ -54,6 +58,10 @@ export function EventDetailView({
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
 
+  const activeSub = selectedSubeventId
+    ? event.subevents.find((s) => s.id === selectedSubeventId)
+    : undefined;
+
   const isRegisteredMain = registrations.some(
     (r) =>
       r.eventId === event.id &&
@@ -62,12 +70,38 @@ export function EventDetailView({
       r.status !== 'cancelado'
   );
 
+  const isRegisteredTarget = activeSub
+    ? registrations.some(
+        (r) =>
+          r.eventId === event.id &&
+          r.subeventId === activeSub.id &&
+          r.userId === currentUser.id &&
+          r.status !== 'cancelado'
+      )
+    : isRegisteredMain;
+
   const isFollowingOrganizer = Boolean(
     organizer && currentUser.following.includes(organizer.id)
   );
 
+  const displayTitle = activeSub ? activeSub.title : event.title;
+  const displayDescription = activeSub ? activeSub.description : event.description;
+  const displayBanner = activeSub ? activeSub.bannerUrl : event.bannerUrl;
+  const displayLocation = activeSub ? activeSub.location : event.location;
+  const displayStartDate = activeSub ? activeSub.startDate : event.startDate;
+  const displayStartTime = activeSub ? activeSub.startTime : event.startTime;
+  const displayEndTime = activeSub ? activeSub.endTime : event.endTime;
+  const displayType = activeSub ? activeSub.eventType : event.eventType;
+  const displayCert = activeSub ? activeSub.generateCertificate : event.generateCertificate;
+  const displayWorkload = activeSub ? activeSub.workloadHours : event.workloadHours;
+  const displayRegistered = activeSub ? activeSub.registeredCount : event.registeredCount;
+  const displayMaxSlots = activeSub ? activeSub.maxSlots : event.maxSlots;
+  const displayInstitutionalOnly = activeSub
+    ? activeSub.institutionalOnly || event.institutionalOnly
+    : event.institutionalOnly;
+
   const isRestricted =
-    event.institutionalOnly && currentUser.role === UserRole.Externo;
+    displayInstitutionalOnly && currentUser.role === UserRole.Externo;
   const canManage =
     currentUser.role === UserRole.Admin || event.organizerId === currentUser.id;
   const canFollowOrganizer =
@@ -105,6 +139,7 @@ export function EventDetailView({
               </button>
             )}
             {canManage &&
+              !activeSub &&
               event.status !== EventStatus.Cancelado &&
               event.status !== EventStatus.Finalizado &&
               onCancelEvent && (
@@ -117,7 +152,7 @@ export function EventDetailView({
                   Cancelar evento
                 </button>
               )}
-            {canManage && onDeleteEvent && (
+            {canManage && !activeSub && onDeleteEvent && (
               <button
                 type="button"
                 onClick={() => setModal('delete-event')}
@@ -149,8 +184,8 @@ export function EventDetailView({
           <div className="lg:col-span-4 space-y-5">
             <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[3/4]">
               <img
-                src={event.bannerUrl}
-                alt={event.title}
+                src={displayBanner}
+                alt={displayTitle}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -216,11 +251,23 @@ export function EventDetailView({
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-2">
                 <span className="font-semibold text-emerald-800 bg-[#C1F4CC] px-2.5 py-0.5 rounded-md">
-                  {event.eventType}
+                  {displayType}
                 </span>
                 <span>·</span>
                 <span className="font-medium text-sky-700">{event.status}</span>
-                {event.institutionalOnly && (
+                {activeSub && (
+                  <>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => onSelectSubevent?.(undefined)}
+                      className="text-sky-600 font-semibold hover:underline cursor-pointer"
+                    >
+                      Evento principal: {event.title}
+                    </button>
+                  </>
+                )}
+                {displayInstitutionalOnly && (
                   <>
                     <span>·</span>
                     <span className="text-amber-700 font-medium">
@@ -231,7 +278,7 @@ export function EventDetailView({
               </div>
 
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
-                {event.title}
+                {displayTitle}
               </h1>
 
               {/* Key Info Bar */}
@@ -239,34 +286,32 @@ export function EventDetailView({
                 <div className="flex items-center gap-2 tabular-nums">
                   <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    {formatShortDate(event.startDate)} · {event.startTime} - {event.endTime}
+                    {formatShortDate(displayStartDate)} · {displayStartTime} - {displayEndTime}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 truncate">
                   <MapPin className="w-4 h-4 text-sky-600 shrink-0" />
-                  <span className="truncate">{event.location}</span>
+                  <span className="truncate">{displayLocation}</span>
                 </div>
                 <div className="flex items-center gap-2 tabular-nums">
                   <Award className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    {event.generateCertificate
-                      ? `Certificado (${event.workloadHours}h)`
-                      : 'Sem certificado'}
+                    {displayCert ? `Certificado (${displayWorkload}h)` : 'Sem certificado'}
                   </span>
                 </div>
               </div>
 
               <div className="mt-5">
                 <h2 className="font-display text-sm font-bold text-slate-900 mb-2">
-                  Sobre o evento
+                  {activeSub ? 'Sobre o subevento' : 'Sobre o evento'}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                  {event.description}
+                  {displayDescription}
                 </p>
               </div>
 
-              {/* Subevents */}
-              {event.subevents.length > 0 && (
+              {/* Subevents list (shown on main event page) */}
+              {!activeSub && event.subevents.length > 0 && (
                 <div className="mt-6 space-y-3">
                   <h2 className="font-display text-sm font-bold text-slate-900">
                     Programação de Subeventos
@@ -286,7 +331,13 @@ export function EventDetailView({
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-sky-700">{sub.eventType}</div>
-                          <div className="text-sm font-bold text-slate-900">{sub.title}</div>
+                          <button
+                            type="button"
+                            onClick={() => onSelectSubevent?.(sub.id)}
+                            className="text-sm font-bold text-slate-900 hover:text-sky-700 hover:underline text-left cursor-pointer"
+                          >
+                            {sub.title}
+                          </button>
                           <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-3 tabular-nums">
                             <span>
                               {formatShortDate(sub.startDate)} · {sub.startTime}
@@ -298,20 +349,36 @@ export function EventDetailView({
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSubTargetId(sub.id);
-                            setModal(isSubReg ? 'unregister' : 'register');
-                          }}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                            isSubReg
-                              ? 'bg-[#BCEFD0] text-emerald-950'
-                              : 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
-                          }`}
-                        >
-                          {isSubReg ? 'Cadastrado' : 'Inscrever-se'}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onSelectSubevent?.(sub.id)}
+                            className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+                          >
+                            Mais informações
+                          </button>
+                          {event.status === EventStatus.Cancelado ||
+                          event.status === EventStatus.Finalizado ? (
+                            <span className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
+                              {isSubReg ? 'Cadastrado' : 'Inscrições encerradas'}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSubTargetId(sub.id);
+                                setModal(isSubReg ? 'unregister' : 'register');
+                              }}
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                                isSubReg
+                                  ? 'bg-[#BCEFD0] text-emerald-950'
+                                  : 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
+                              }`}
+                            >
+                              {isSubReg ? 'Cadastrado' : 'Inscrever-se'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -324,7 +391,7 @@ export function EventDetailView({
               <div className="inline-flex items-center gap-2 text-sm text-slate-600 tabular-nums">
                 <Users className="w-4 h-4 text-slate-400" />
                 <span>
-                  Vagas preenchidas: <strong>{event.registeredCount}</strong>/{event.maxSlots}
+                  Vagas preenchidas: <strong>{displayRegistered}</strong>/{displayMaxSlots}
                 </span>
               </div>
 
@@ -336,7 +403,7 @@ export function EventDetailView({
                 <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
                   Evento finalizado
                 </span>
-              ) : isRestricted && !isRegisteredMain ? (
+              ) : isRestricted && !isRegisteredTarget ? (
                 <span className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
                   Exclusivo para estudantes e docentes cadastrados no IFCE
                 </span>
@@ -344,16 +411,16 @@ export function EventDetailView({
                 <button
                   type="button"
                   onClick={() => {
-                    setSubTargetId(undefined);
-                    setModal(isRegisteredMain ? 'unregister' : 'register');
+                    setSubTargetId(activeSub?.id);
+                    setModal(isRegisteredTarget ? 'unregister' : 'register');
                   }}
                   className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    isRegisteredMain
+                    isRegisteredTarget
                       ? 'bg-[#BCEFD0] hover:bg-[#a6e7bf] text-emerald-950'
                       : 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
                   }`}
                 >
-                  {isRegisteredMain ? (
+                  {isRegisteredTarget ? (
                     <>
                       <Check className="w-4 h-4" />
                       Cadastrado

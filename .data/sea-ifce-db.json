@@ -139,7 +139,7 @@
       "maxSlots": 120,
       "registeredCount": 84,
       "eventType": "Palestra",
-      "status": "Em andamento",
+      "status": "Finalizado",
       "institutionalOnly": false,
       "generateCertificate": true,
       "workloadHours": 20,
@@ -181,7 +181,7 @@
       "maxSlots": 60,
       "registeredCount": 48,
       "eventType": "Palestra",
-      "status": "Em breve",
+      "status": "Finalizado",
       "institutionalOnly": false,
       "generateCertificate": true,
       "workloadHours": 2,
@@ -205,7 +205,7 @@
       "maxSlots": 45,
       "registeredCount": 31,
       "eventType": "Roda de conversa",
-      "status": "Em breve",
+      "status": "Finalizado",
       "institutionalOnly": false,
       "generateCertificate": true,
       "workloadHours": 3,
@@ -229,7 +229,7 @@
       "maxSlots": 25,
       "registeredCount": 19,
       "eventType": "Mini curso",
-      "status": "Em breve",
+      "status": "Finalizado",
       "institutionalOnly": true,
       "generateCertificate": true,
       "workloadHours": 8,
@@ -277,7 +277,7 @@
       "maxSlots": 40,
       "registeredCount": 27,
       "eventType": "Oficina",
-      "status": "Em breve",
+      "status": "Finalizado",
       "institutionalOnly": true,
       "generateCertificate": true,
       "workloadHours": 4,
@@ -301,7 +301,7 @@
       "maxSlots": 150,
       "registeredCount": 64,
       "eventType": "Outros",
-      "status": "Em breve",
+      "status": "Em andamento",
       "institutionalOnly": false,
       "generateCertificate": true,
       "workloadHours": 4,
@@ -357,6 +357,28 @@
     }
   ],
   "notifications": [
+    {
+      "id": "not-1796319599072",
+      "category": "Eventos",
+      "senderName": "Prof. Dr. Carlos Eduardo Lima",
+      "senderRole": "Docente — Sistemas de Informação",
+      "title": "Novo evento publicado",
+      "message": "O evento \"Teste Agora\" já está aberto para inscrições.",
+      "timestamp": "Agora mesmo",
+      "read": false,
+      "type": "info"
+    },
+    {
+      "id": "not-1796319599049",
+      "category": "Eventos",
+      "senderName": "Prof. Dr. Carlos Eduardo Lima",
+      "senderRole": "Docente — Sistemas de Informação",
+      "title": "Novo evento publicado",
+      "message": "O evento \"Teste Futuro\" já está aberto para inscrições.",
+      "timestamp": "Agora mesmo",
+      "read": false,
+      "type": "info"
+    },
     {
       "id": "not-1",
       "category": "Docentes",
@@ -425,5 +447,6 @@
         }
       }
     }
-  }
+  },
+  "pendingEmailChanges": {}
 }

@@ -21,6 +21,7 @@ interface HomeViewProps {
   registrations: Registration[];
   searchQuery: string;
   categoryFilter: EventType | 'all';
+  isCategoryView?: boolean;
   onResetCategory: () => void;
   onOpenCategory: (type: EventType | 'all') => void;
   onOpenDetail: (eventId: string) => void;
@@ -37,6 +38,7 @@ export function HomeView({
   registrations,
   searchQuery,
   categoryFilter,
+  isCategoryView = false,
   onResetCategory,
   onOpenCategory,
   onOpenDetail,
@@ -125,9 +127,13 @@ export function HomeView({
     });
   };
 
-  // Filtered Category Page View
-  if (categoryFilter !== 'all') {
-    const filtered = applyFilters(events.filter((e) => e.eventType === categoryFilter));
+  // Filtered Category or All-Events Page View
+  if (isCategoryView || categoryFilter !== 'all') {
+    const isAllEvents = categoryFilter === 'all';
+    const filtered = applyFilters(
+      isAllEvents ? events : events.filter((e) => e.eventType === categoryFilter)
+    );
+    const headingLabel = isAllEvents ? 'Todos os eventos' : categoryFilter;
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -140,7 +146,7 @@ export function HomeView({
               <ChevronLeft className="w-4 h-4" />
               Voltar ao início
             </button>
-            <h1 className="font-display text-2xl font-bold text-slate-900">{categoryFilter}</h1>
+            <h1 className="font-display text-2xl font-bold text-slate-900">{headingLabel}</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -171,7 +177,9 @@ export function HomeView({
 
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-            Nenhum evento encontrado na categoria &ldquo;{categoryFilter}&rdquo;.
+            {isAllEvents
+              ? 'Nenhum evento encontrado com os filtros selecionados.'
+              : `Nenhum evento encontrado na categoria “${categoryFilter}”.`}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -255,7 +263,7 @@ export function HomeView({
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
               Bom dia, {firstName}!
             </h1>
-            <p className="text-sm text-slate-600 mt-1">Lembre-se do seu próximo evento:</p>
+            <p className="text-sm text-slate-600 mt-4">Lembre-se do seu próximo evento:</p>
           </div>
 
           {nextEvent ? (
@@ -442,11 +450,7 @@ export function HomeView({
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  sec.targetType === 'all'
-                    ? setOnlyAvailable(false)
-                    : onOpenCategory(sec.targetType)
-                }
+                onClick={() => onOpenCategory(sec.targetType)}
                 className="inline-flex items-center gap-0.5 text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
               >
                 <span>Ver todos</span>

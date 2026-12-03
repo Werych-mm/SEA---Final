@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { SESSION_SECRET } from './config';
+import { getSessionSecret } from './config';
 import { StoredUser, UserAccount } from './types';
 
 export function hashPassword(plain: string): string {
@@ -22,20 +22,22 @@ export function verifyPassword(plain: string, stored: string): boolean {
 }
 
 export function signSessionToken(userId: string): string {
+  const secret = getSessionSecret();
   const payload = Buffer.from(
     JSON.stringify({ uid: userId, iat: Date.now() }),
     'utf-8'
   ).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
 export function verifySessionToken(token: string): string | null {
+  const secret = getSessionSecret();
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
   const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', secret)
     .update(payload)
     .digest('base64url');
   const sigBuf = Buffer.from(sig);

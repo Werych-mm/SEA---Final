@@ -1,7 +1,19 @@
 import crypto from 'crypto';
 
-export const SESSION_SECRET =
-  process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+let resolvedSessionSecret = process.env.SESSION_SECRET?.trim() || '';
+
+export function getSessionSecret(): string {
+  if (!resolvedSessionSecret) {
+    resolvedSessionSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return resolvedSessionSecret;
+}
+
+export function hydrateSessionSecret(secret: string): void {
+  if (!process.env.SESSION_SECRET?.trim() && secret) {
+    resolvedSessionSecret = secret;
+  }
+}
 
 export function getDatabaseUrl(): string | undefined {
   const url = process.env.DATABASE_URL?.trim();
