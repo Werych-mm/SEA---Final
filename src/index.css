@@ -22,6 +22,26 @@
   }
 }
 
+@keyframes sea-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-sea-progress {
+  animation: sea-progress-slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sea-progress {
+    animation: none;
+    transform: translateX(65%);
+  }
+}
+
 @media print {
   body * {
     visibility: hidden;

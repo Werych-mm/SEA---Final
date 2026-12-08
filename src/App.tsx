@@ -22,6 +22,7 @@ import { SettingsView } from './components/SettingsView';
 import { HelpView } from './components/HelpView';
 import { AdminManagementView } from './components/AdminManagementView';
 import { CertificateModal } from './components/CertificateModal';
+import { LoadingScreen } from './components/LoadingScreen';
 import { apiFetch } from './lib/api';
 import {
   buildRoutePath,
@@ -760,11 +761,7 @@ export default function App() {
   }
 
   if (!bootstrapped) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F3FCF5] text-emerald-900 text-sm font-medium">
-        Carregando SEA IFCE...
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user || !authToken) {
