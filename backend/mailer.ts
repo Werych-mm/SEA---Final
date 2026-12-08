@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getAllowedCorsOrigins } from './config';
 
 export type EmailProvider = 'brevo' | 'resend' | 'smtp' | 'none';
 
@@ -18,6 +19,11 @@ export function getMailerStatus(): { configured: boolean; provider: EmailProvide
   return { configured: false, provider: 'none' };
 }
 
+function getPublicLogoUrl(): string | null {
+  const httpsOrigin = getAllowedCorsOrigins().find((origin) => origin.startsWith('https://'));
+  return httpsOrigin ? `${httpsOrigin}/src/assets/favicon.png` : null;
+}
+
 function buildEmailContent(params: {
   userName: string;
   code: string;
@@ -32,10 +38,15 @@ function buildEmailContent(params: {
     : 'Use o código de 5 dígitos abaixo para confirmar seu cadastro no SEA IFCE Campus Cedro:';
 
   const safeName = params.userName.replace(/[<>&"]/g, '');
+  const logoUrl = getPublicLogoUrl();
+  const logoHtml = logoUrl
+    ? `<div style="text-align: center; margin-bottom: 14px;"><img src="${logoUrl}" alt="SEA IFCE" width="56" height="56" style="display: inline-block; width: 56px; height: 56px; border-radius: 9999px;" /></div>`
+    : '';
   const text = `Olá, ${params.userName}!\n\n${intro}\n\nCódigo de verificação: ${params.code}\n\nEste código expira em 15 minutos.`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #d1fae5; border-radius: 16px; padding: 24px; background: #ffffff;">
-      <h2 style="color: #065f46; margin: 0 0 12px;">SEA • IFCE Campus Cedro</h2>
+      ${logoHtml}
+      <h2 style="color: #065f46; margin: 0 0 12px; text-align: center;">SEA • IFCE Campus Cedro</h2>
       <p style="color: #334155; font-size: 14px; line-height: 1.5;">Olá, <strong>${safeName}</strong>!</p>
       <p style="color: #475569; font-size: 14px; line-height: 1.5;">${intro}</p>
       <div style="margin: 24px 0; padding: 16px; border-radius: 12px; background: #ecfdf5; border: 1px solid #86efac; text-align: center;">

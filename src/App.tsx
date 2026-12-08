@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { BellPlus, X, Trash2, Ban } from 'lucide-react';
 import {
   AppSection,
@@ -94,6 +94,16 @@ export default function App() {
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null);
 
+  const sessionEpochRef = useRef(0);
+  const bootstrapControllersRef = useRef<Set<AbortController>>(new Set());
+
+  const abortPendingBootstraps = useCallback(() => {
+    for (const controller of bootstrapControllersRef.current) {
+      controller.abort();
+    }
+    bootstrapControllersRef.current.clear();
+  }, []);
+
   const setAuthToken = useCallback((next: string | null) => {
     persistToken(next);
     setAuthTokenState(next);
@@ -157,6 +167,7 @@ export default function App() {
   const loadBootstrap = useCallback(
     async (tokenOverride?: string | null, silent = false) => {
       const token = tokenOverride !== undefined ? tokenOverride : authToken;
+      const requestEpoch = sessionEpochRef.current;
       const headers: Record<string, string> = {};
       if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -164,8 +175,19 @@ export default function App() {
 
       const maxAttempts = !silent && token ? 3 : 1;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        if (requestEpoch !== sessionEpochRef.current) {
+          return;
+        }
+        const controller = new AbortController();
+        bootstrapControllersRef.current.add(controller);
         try {
-          const res = await apiFetch('/api/bootstrap', { headers });
+          const res = await apiFetch('/api/bootstrap', {
+            headers,
+            signal: controller.signal,
+          });
+          if (controller.signal.aborted || requestEpoch !== sessionEpochRef.current) {
+            return;
+          }
           if (res.status === 401) {
             if (token) {
               setAuthToken(null);
@@ -186,11 +208,18 @@ export default function App() {
             return;
           }
           const data = await res.json();
+          if (
+            controller.signal.aborted ||
+            requestEpoch !== sessionEpochRef.current ||
+            (token && readStoredToken() !== token)
+          ) {
+            return;
+          }
           setAllUsers(data.users || []);
           setEvents(data.events || []);
           setRegistrations(data.registrations || []);
           setNotifications(data.notifications || []);
-          if (data.user) {
+          if (data.user && token) {
             setUser(data.user);
           } else {
             setUser(null);
@@ -201,6 +230,9 @@ export default function App() {
           setBootstrapped(true);
           return;
         } catch {
+          if (controller.signal.aborted || requestEpoch !== sessionEpochRef.current) {
+            return;
+          }
           if (attempt < maxAttempts - 1) {
             await new Promise((r) => setTimeout(r, 1200));
             continue;
@@ -209,6 +241,8 @@ export default function App() {
             setUser(null);
           }
           setBootstrapped(true);
+        } finally {
+          bootstrapControllersRef.current.delete(controller);
         }
       }
     },
@@ -315,6 +349,8 @@ export default function App() {
   }, [user, section, selectedEventId, events, applyRouteState]);
 
   function handleAuthenticated(loggedInUser: UserAccount, token: string) {
+    sessionEpochRef.current += 1;
+    abortPendingBootstraps();
     setAuthToken(token);
     setUser(loggedInUser);
     const parsed = parseRoute(window.location.pathname);
@@ -333,22 +369,34 @@ export default function App() {
   }
 
   function handleLogout() {
+    sessionEpochRef.current += 1;
+    abortPendingBootstraps();
     setAuthToken(null);
     setUser(null);
+    setAllUsers([]);
+    setEvents([]);
+    setRegistrations([]);
+    setNotifications([]);
     setSection('home');
     setEditingEvent(null);
     setSelectedEventId(null);
     setSelectedSubeventId(null);
     setProfileUserId(null);
     if (window.location.pathname !== '/login') {
-      window.history.pushState(null, '', '/login');
+      window.history.replaceState(null, '', '/login');
     }
   }
 
   function handleSessionError(status: number, errorMessage?: string) {
     if (status === 401) {
+      sessionEpochRef.current += 1;
+      abortPendingBootstraps();
       setAuthToken(null);
       setUser(null);
+      setAllUsers([]);
+      setEvents([]);
+      setRegistrations([]);
+      setNotifications([]);
       if (window.location.pathname !== '/login') {
         window.history.replaceState(null, '', '/login');
       }
@@ -719,7 +767,7 @@ export default function App() {
     );
   }
 
-  if (!user) {
+  if (!user || !authToken) {
     return <AuthFlow onAuthenticated={handleAuthenticated} />;
   }
 
