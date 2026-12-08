@@ -63,6 +63,7 @@ export function AppShell({
 }: AppShellProps) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const sidebarExpanded = sidebarPinned || sidebarHovered;
   const [maisOpen, setMaisOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -89,6 +90,33 @@ export function AppShell({
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileMenuOpen]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -151,13 +179,138 @@ export function AppShell({
     { id: 'settings', label: 'Configurações', icon: Settings },
   ];
 
+  const handleMobileNavigate = (section: AppSection, category: EventType | 'all' = 'all') => {
+    setMobileMenuOpen(false);
+    onNavigate(section, category);
+  };
+
+  const mobileCategoryLinks: Array<{ label: string; type: EventType }> = [
+    { label: 'Palestras', type: EventType.Palestra },
+    { label: 'Oficinas', type: EventType.Oficina },
+    { label: 'Rodas de conversas', type: EventType.RodaConversa },
+    { label: 'Mini cursos', type: EventType.MiniCurso },
+    { label: 'Outros', type: EventType.Outros },
+  ];
+
   return (
     <div className="min-h-screen flex bg-white text-slate-900">
-      {/* Left Sidebar (Mint green rail matching Screenshot 1 & 6) */}
+      {/* Mobile & Tablet Overlay Backdrop (< lg) */}
+      <div
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden ${
+          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Mobile & Tablet Overlay Sidebar Drawer (< lg) */}
+      <aside
+        id="mobile-sidebar-drawer"
+        aria-label="Menu de navegação"
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-y-0 left-0 z-50 w-[264px] max-w-[82vw] bg-[#F3FCF5] border-r border-[#DDF3E4] shadow-2xl flex flex-col justify-between transition-transform duration-200 ease-out lg:hidden ${
+          mobileMenuOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'
+        }`}
+      >
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="h-16 px-4 flex items-center justify-between gap-3 border-b border-[#E3F6E8] shrink-0">
+            <IfceCampusLogo compact />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-700 hover:bg-[#DCF6E4] transition-colors cursor-pointer shrink-0"
+              aria-label="Fechar barra lateral"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <nav className="p-3 pt-4 space-y-2 overflow-y-auto flex-1">
+            {primaryNav
+              .filter((item) => item.visible)
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleMobileNavigate(item.id, 'all')}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#C1F4CC] text-slate-950 font-semibold'
+                        : 'text-slate-700 hover:bg-[#E3F8E9]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    <span className="text-sm whitespace-nowrap truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+
+            <div className="md:hidden pt-2">
+              <div className="my-2 h-[3px] bg-[#A8E6B9] rounded-full mx-2" />
+              <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800/75">
+                Categorias
+              </div>
+              <div className="space-y-1 mt-1">
+                {mobileCategoryLinks.map((cat) => {
+                  const isActive =
+                    activeSection === 'category' && activeCategoryFilter === cat.type;
+                  return (
+                    <button
+                      key={cat.type}
+                      type="button"
+                      onClick={() => handleMobileNavigate('category', cat.type)}
+                      className={`w-full flex items-center justify-between px-4 py-2 rounded-full text-sm transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#C1F4CC] text-slate-950 font-semibold'
+                          : 'text-slate-700 hover:bg-[#E3F8E9]'
+                      }`}
+                    >
+                      <span className="truncate">{cat.label}</span>
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="my-3 h-[3px] bg-[#A8E6B9] rounded-full mx-2" />
+
+            {secondaryNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleMobileNavigate(item.id, 'all')}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#C1F4CC] text-slate-950 font-semibold'
+                      : 'text-slate-700 hover:bg-[#E3F8E9]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span className="text-sm whitespace-nowrap truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-4 border-t border-[#DDF3E4] shrink-0">
+          <div className="text-xs font-medium text-emerald-900 truncate">{user.name}</div>
+          <div className="text-[11px] text-slate-500 truncate">{user.roleTitle}</div>
+        </div>
+      </aside>
+
+      {/* Desktop Left Sidebar Rail (lg and above) */}
       <aside
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => setSidebarHovered(false)}
-        className={`shrink-0 bg-[#F3FCF5] border-r border-[#DDF3E4] flex flex-col justify-between transition-all duration-200 sticky top-0 h-screen z-30 ${
+        className={`hidden lg:flex shrink-0 bg-[#F3FCF5] border-r border-[#DDF3E4] flex-col justify-between transition-all duration-200 sticky top-0 h-screen z-30 ${
           sidebarExpanded ? 'w-[244px]' : 'w-[72px]'
         }`}
       >
@@ -255,9 +408,20 @@ export function AppShell({
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-slate-100 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-40">
-          {/* Zone 1 & 2: Brand + Nav Links */}
-          <div className="flex items-center gap-8 lg:gap-12 min-w-0">
+        <header className="h-16 bg-white border-b border-slate-100 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
+          {/* Zone 1 & 2: Mobile/Tablet Hamburger + Brand + Nav Links */}
+          <div className="flex items-center gap-2.5 sm:gap-6 lg:gap-12 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Abrir barra lateral"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-sidebar-drawer"
+              className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-slate-700 hover:bg-[#EBF9EF] transition-colors cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
             <button
               type="button"
               onClick={() => onNavigate('home', 'all')}
@@ -339,10 +503,10 @@ export function AppShell({
           </div>
 
           {/* Zone 3: Search + Notifications + Profile Avatar */}
-          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-5 shrink-0">
             <div className="relative" ref={searchRef}>
               {searchOpen ? (
-                <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3.5 py-2 shadow-2xs">
+                <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-2xs">
                   <Search className="w-4 h-4 text-slate-500 shrink-0" />
                   <input
                     type="text"
@@ -354,7 +518,7 @@ export function AppShell({
                       setSearchFocused(true);
                     }}
                     placeholder="Buscar eventos ou docentes..."
-                    className="bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none w-40 sm:w-64"
+                    className="bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none w-28 sm:w-56 md:w-64"
                   />
                   <button
                     type="button"
@@ -485,7 +649,7 @@ export function AppShell({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-3 w-[340px] sm:w-[370px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                <div className="absolute right-0 mt-3 w-[calc(100vw-1.5rem)] max-w-[370px] sm:w-[370px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
                   <div className="px-4 pt-3.5 pb-2.5 border-b border-slate-100">
                     <div className="flex items-center justify-between mb-3">
                       <span className="font-display font-bold text-sm text-slate-900">
