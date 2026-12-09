@@ -150,6 +150,7 @@ export function AppShell({
         .filter(
           (e) =>
             e.status !== EventStatus.Cancelado &&
+            e.status !== EventStatus.Finalizado &&
             (e.title.toLowerCase().includes(trimmedQuery) ||
               e.location.toLowerCase().includes(trimmedQuery) ||
               e.eventType.toLowerCase().includes(trimmedQuery))

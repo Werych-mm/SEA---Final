@@ -89,12 +89,10 @@ export function HomeView({
   const getPopularityCount = (e: EventItem) =>
     Math.max(e.registeredCount, activeRegsCountByEvent.get(e.id) || 0);
 
-  const eligibleForCarousel = events.filter((e) => e.status !== EventStatus.Cancelado);
-  const ongoingOrUpcoming = eligibleForCarousel.filter(
-    (e) => e.status !== EventStatus.Finalizado
+  const ongoingOrUpcoming = events.filter(
+    (e) => e.status !== EventStatus.Cancelado && e.status !== EventStatus.Finalizado
   );
-  const carouselPool = ongoingOrUpcoming.length >= 3 ? ongoingOrUpcoming : eligibleForCarousel;
-  const carouselEvents = [...carouselPool]
+  const carouselEvents = [...ongoingOrUpcoming]
     .sort((a, b) => getPopularityCount(b) - getPopularityCount(a))
     .slice(0, 3);
 
@@ -111,7 +109,9 @@ export function HomeView({
 
   const applyFilters = (list: EventItem[]) => {
     return list.filter((e) => {
-      if (e.status === EventStatus.Cancelado) return false;
+      if (e.status === EventStatus.Cancelado || e.status === EventStatus.Finalizado) {
+        return false;
+      }
       if (onlyAvailable && e.registeredCount >= e.maxSlots) return false;
       if (onlyCert && !e.generateCertificate) return false;
       if (searchQuery.trim()) {
@@ -341,20 +341,30 @@ export function HomeView({
           </div>
 
           <div className="relative flex items-center justify-center h-52 sm:h-60 w-full">
-            {carouselCount > 1 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setCarouselIdx((prev) => (prev - 1 + carouselCount) % carouselCount)
-                }
-                aria-label="Evento anterior"
-                className="absolute left-0 sm:left-1 z-30 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-emerald-200 text-slate-700 shadow-sm flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            )}
+            {carouselCount === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center px-6 text-emerald-900/75">
+                <Calendar className="w-8 h-8 text-emerald-600/70 mb-2" />
+                <p className="text-sm font-semibold">Nenhum evento ativo em destaque no momento</p>
+                <p className="text-xs text-emerald-900/60 mt-1">
+                  Novos eventos publicados aparecerão aqui automaticamente.
+                </p>
+              </div>
+            ) : (
+              <>
+                {carouselCount > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCarouselIdx((prev) => (prev - 1 + carouselCount) % carouselCount)
+                    }
+                    aria-label="Evento anterior"
+                    className="absolute left-0 sm:left-1 z-30 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-emerald-200 text-slate-700 shadow-sm flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                )}
 
-            <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
               {carouselEvents.map((evt, idx) => {
                 let offset = idx - activeCarouselIdx;
                 if (carouselCount > 2) {
@@ -418,6 +428,8 @@ export function HomeView({
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
+            )}
+              </>
             )}
           </div>
 

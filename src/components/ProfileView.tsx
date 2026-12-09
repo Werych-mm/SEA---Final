@@ -72,7 +72,10 @@ export function ProfileView({
 
   const userEvents = profileUser.showCreatedEventsOnProfile
     ? events.filter(
-        (e) => e.organizerId === profileUser.id && e.status !== EventStatus.Cancelado
+        (e) =>
+          e.organizerId === profileUser.id &&
+          e.status !== EventStatus.Cancelado &&
+          e.status !== EventStatus.Finalizado
       )
     : [];
 

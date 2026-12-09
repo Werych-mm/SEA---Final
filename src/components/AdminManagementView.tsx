@@ -11,6 +11,7 @@ import {
   ChevronRight,
   User as UserIcon,
   CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { EventItem, EventStatus, EventType, UserAccount, UserRole } from '../types';
 
@@ -114,7 +115,7 @@ export function AdminManagementView({
     });
   }, [users, appliedFilters]);
 
-  const filteredEvents = useMemo(() => {
+  const baseFilteredEvents = useMemo(() => {
     const q = appliedFilters.query.trim().toLowerCase();
     return events.filter((e) => {
       if (q) {
@@ -127,12 +128,39 @@ export function AdminManagementView({
       if (appliedFilters.roleOrType !== 'all' && e.eventType !== appliedFilters.roleOrType) {
         return false;
       }
-      if (appliedFilters.status !== 'all' && e.status !== appliedFilters.status) {
-        return false;
-      }
       return true;
     });
-  }, [events, appliedFilters]);
+  }, [events, appliedFilters.query, appliedFilters.roleOrType]);
+
+  const eventFilterCounts = useMemo(() => {
+    let upcoming = 0;
+    let completed = 0;
+    for (const e of baseFilteredEvents) {
+      if (e.status === EventStatus.EmBreve || e.status === EventStatus.EmAndamento) {
+        upcoming += 1;
+      } else if (e.status === EventStatus.Finalizado) {
+        completed += 1;
+      }
+    }
+    return {
+      all: baseFilteredEvents.length,
+      upcoming,
+      completed,
+    };
+  }, [baseFilteredEvents]);
+
+  const filteredEvents = useMemo(() => {
+    return baseFilteredEvents.filter((e) => {
+      if (appliedFilters.status === 'all') return true;
+      if (appliedFilters.status === 'upcoming') {
+        return e.status === EventStatus.EmBreve || e.status === EventStatus.EmAndamento;
+      }
+      if (appliedFilters.status === 'completed') {
+        return e.status === EventStatus.Finalizado;
+      }
+      return e.status === appliedFilters.status;
+    });
+  }, [baseFilteredEvents, appliedFilters.status]);
 
   const activeTotal = tab === 'users' ? filteredUsers.length : filteredEvents.length;
   const totalPages = Math.max(1, Math.ceil(activeTotal / PAGE_SIZE));
@@ -353,14 +381,78 @@ export function AdminManagementView({
               <option value="blocked">Bloqueado</option>
             </>
           ) : (
-            Object.values(EventStatus).map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))
+            <>
+              <option value="upcoming">A acontecer</option>
+              <option value="completed">Concluídos</option>
+              {Object.values(EventStatus).map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </>
           )}
         </select>
       </form>
+
+      {tab === 'events' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex flex-wrap items-center p-1 bg-slate-100/90 rounded-2xl border border-slate-200/70 gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('all');
+                applyFilterValues(searchInput, roleOrTypeFilter, 'all');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                statusFilter === 'all'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>Todos</span>
+              <span className="tabular-nums text-[11px] text-slate-500">
+                ({eventFilterCounts.all})
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('upcoming');
+                applyFilterValues(searchInput, roleOrTypeFilter, 'upcoming');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                statusFilter === 'upcoming'
+                  ? 'bg-[#C1F4CC] text-emerald-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5 text-emerald-700" />
+              <span>A acontecer</span>
+              <span className="tabular-nums text-[11px] opacity-80">
+                ({eventFilterCounts.upcoming})
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('completed');
+                applyFilterValues(searchInput, roleOrTypeFilter, 'completed');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                statusFilter === 'completed'
+                  ? 'bg-[#DDF2FD] text-sky-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-sky-700" />
+              <span>Concluídos</span>
+              <span className="tabular-nums text-[11px] opacity-80">
+                ({eventFilterCounts.completed})
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Data Table Card */}
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
