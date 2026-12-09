@@ -1324,7 +1324,7 @@ export function createBackendApp(): express.Express {
         } else if (evt.registeredCount > 0) {
           evt.registeredCount -= 1;
         }
-        return { removed: true, event: evt };
+        return { removed: true, registration: foundReg, event: evt };
       });
 
       res.json(result);

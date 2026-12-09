@@ -448,28 +448,32 @@ export function MyEventsView({
         />
       )}
 
-      {/* "infor. codigo de presença" Modal (matches Screenshot 202053) */}
+      {/* "infor. codigo de presença" Modal */}
       {infoModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100 hover:border-slate-200 transition-all">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setInfoModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar instruções"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
 
-            <h3 className="font-display font-bold text-lg text-slate-900">Código de presença</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+            <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900 pr-8">
+              Código de presença
+            </h3>
+            <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
               O código de presença é um código único gerado para este evento, que os participantes
               devem informar para confirmar sua presença.
             </p>
 
-            <div className="mt-4 pt-4 border-t border-emerald-100">
-              <div className="text-xs font-bold text-slate-900 mb-3">Como funciona?</div>
-              <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="mt-5 pt-5 border-t border-emerald-100">
+              <div className="text-sm sm:text-base font-bold text-slate-900 mb-3.5">
+                Como funciona?
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-center">
                 {[
                   {
                     step: '1',
@@ -486,12 +490,12 @@ export function MyEventsView({
                 ].map((item) => (
                   <div
                     key={item.step}
-                    className="space-y-2 rounded-xl p-2 hover:bg-[#F3FCF5] transition-colors"
+                    className="space-y-2.5 rounded-2xl p-3 bg-slate-50/70 hover:bg-[#F3FCF5] transition-colors"
                   >
-                    <div className="w-6 h-6 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-xs flex items-center justify-center mx-auto">
+                    <div className="w-8 h-8 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-sm flex items-center justify-center mx-auto">
                       {item.step}
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">{item.text}</p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-snug">{item.text}</p>
                   </div>
                 ))}
               </div>
@@ -500,24 +504,24 @@ export function MyEventsView({
         </div>
       )}
 
-      {/* "Maximizar código" Modal (matches Screenshot 202053) */}
+      {/* "Maximizar código" Modal */}
       {maximizedCode && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center relative border border-slate-200 hover:border-emerald-200 transition-all">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg sm:max-w-xl w-full p-8 sm:p-10 text-center relative border border-slate-200 hover:border-emerald-200 transition-all">
             <button
               type="button"
               onClick={() => setMaximizedCode(null)}
-              className="absolute top-4 left-4 p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar código ampliado"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
-            <div className="border border-slate-200 hover:border-emerald-300 hover:bg-[#EEFBF2]/70 rounded-2xl py-8 px-6 mt-2 bg-slate-50/50 transition-colors">
-              <div className="font-mono font-extrabold text-4xl sm:text-5xl tracking-[0.28em] text-slate-900 pl-2">
+            <div className="border border-slate-200 hover:border-emerald-300 hover:bg-[#EEFBF2]/70 rounded-2xl py-10 px-6 mt-3 bg-slate-50/50 transition-colors">
+              <div className="font-mono font-extrabold text-5xl sm:text-6xl tracking-[0.28em] text-slate-900 pl-3">
                 {maximizedCode}
               </div>
             </div>
-            <p className="text-xs text-slate-500 mt-3">
+            <p className="text-sm sm:text-base text-slate-500 mt-4">
               Apresente este código aos participantes para validação de presença.
             </p>
           </div>
@@ -527,43 +531,43 @@ export function MyEventsView({
       {/* Confirmation Modal for Cancelling or Deleting Event */}
       {confirmEventAction && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 hover:border-slate-200 transition-all relative">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center border border-slate-100 hover:border-slate-200 transition-all relative">
             <button
               type="button"
               onClick={() => setConfirmEventAction(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar confirmação"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
             <div
-              className={`w-11 h-11 rounded-full flex items-center justify-center mx-auto mb-3 ${
+              className={`w-13 h-13 rounded-full flex items-center justify-center mx-auto mb-4 ${
                 confirmEventAction.kind === 'cancel'
                   ? 'bg-amber-50 text-amber-600'
                   : 'bg-rose-50 text-rose-500'
               }`}
             >
               {confirmEventAction.kind === 'cancel' ? (
-                <Ban className="w-5 h-5" />
+                <Ban className="w-6 h-6" />
               ) : (
-                <Trash2 className="w-5 h-5" />
+                <Trash2 className="w-6 h-6" />
               )}
             </div>
-            <h3 className="font-display text-lg font-bold text-slate-900">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
               {confirmEventAction.kind === 'cancel'
                 ? 'Cancelar este evento?'
                 : 'Excluir evento permanentemente?'}
             </h3>
-            <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-500 mt-2.5 leading-relaxed">
               {confirmEventAction.kind === 'cancel'
                 ? `"${confirmEventAction.event.title}" será marcado como Cancelado e todos os participantes inscritos receberão uma notificação.`
                 : `"${confirmEventAction.event.title}" e todas as suas inscrições serão removidos permanentemente do sistema.`}
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmEventAction(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 cursor-pointer"
               >
                 Voltar
               </button>
@@ -583,7 +587,7 @@ export function MyEventsView({
                     setConfirmBusy(false);
                   }
                 }}
-                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                className={`flex-1 py-3 rounded-xl text-white text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
                   confirmEventAction.kind === 'cancel'
                     ? 'bg-amber-500 hover:bg-amber-600'
                     : 'bg-[#FF7A7A] hover:bg-[#f46464]'

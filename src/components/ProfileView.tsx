@@ -448,24 +448,26 @@ export function ProfileView({
 
       {followersModalOpen && isOwn && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 border border-slate-100 relative">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 border border-slate-100 relative">
             <button
               type="button"
               onClick={() => setFollowersModalOpen(false)}
               aria-label="Fechar lista de seguidores"
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
-            <h3 className="font-display text-lg font-bold text-slate-900">Seus seguidores</h3>
-            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-8">
+              Seus seguidores
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 tabular-nums">
               {profileUser.followers.length}{' '}
               {profileUser.followers.length === 1 ? 'seguidor' : 'seguidores'}
             </p>
 
-            <div className="mt-4 max-h-64 overflow-y-auto space-y-2.5">
+            <div className="mt-5 max-h-72 overflow-y-auto space-y-3">
               {profileUser.followers.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
+                <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
                   Você ainda não possui seguidores.
                 </div>
               ) : (
@@ -475,9 +477,9 @@ export function ProfileView({
                   return (
                     <div
                       key={fid}
-                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-[#EBF9EF]/70 hover:border-[#8CE8A4] transition-all duration-150"
+                      className="flex items-center gap-3.5 p-3 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-[#EBF9EF]/70 hover:border-[#8CE8A4] transition-all duration-150"
                     >
-                      <div className="w-9 h-9 rounded-full bg-[#EBF9EF] border border-[#8CE8A4] overflow-hidden flex items-center justify-center text-xs font-bold text-emerald-800 shrink-0">
+                      <div className="w-11 h-11 rounded-full bg-[#EBF9EF] border border-[#8CE8A4] overflow-hidden flex items-center justify-center text-sm font-bold text-emerald-800 shrink-0">
                         {follower.avatarUrl ? (
                           <img
                             src={follower.avatarUrl}
@@ -489,12 +491,10 @@ export function ProfileView({
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
+                        <div className="text-sm font-bold text-slate-900 truncate">
                           {follower.name}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate">
-                          {follower.roleTitle}
-                        </div>
+                        <div className="text-xs text-slate-500 truncate">{follower.roleTitle}</div>
                       </div>
                     </div>
                   );

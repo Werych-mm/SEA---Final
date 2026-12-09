@@ -228,22 +228,24 @@ export function CertificateModal({ certificate, onClose }: CertificateModalProps
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-200">
+      <div className="bg-white rounded-3xl shadow-2xl max-w-5xl w-full overflow-hidden border border-slate-200">
         {/* Toolbar */}
         <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <Award className="w-5 h-5 text-emerald-600" />
-            <h3 className="font-display font-bold text-slate-900">Certificado Digital</h3>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-sky-50 border border-sky-200 text-sky-900 px-2.5 py-0.5 rounded-lg tabular-nums">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+              Certificado Digital
+            </h3>
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs bg-sky-50 border border-sky-200 text-sky-900 px-3 py-1 rounded-lg tabular-nums">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
               {certificate.certificateCode}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-xs transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-xs sm:text-sm transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               Baixar PNG
@@ -251,7 +253,7 @@ export function CertificateModal({ certificate, onClose }: CertificateModalProps
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               Imprimir / Salvar PDF

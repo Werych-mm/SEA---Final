@@ -758,26 +758,26 @@ export function SettingsView({
 
       {/* Delete Account Confirmation */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
-            <h3 className="font-display font-bold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center shadow-2xl border border-slate-100">
+            <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
               Excluir conta permanentemente?
             </h3>
-            <p className="text-xs text-slate-500 mt-2">
+            <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
               Esta ação removerá seu perfil e suas inscrições ativas no SEA IFCE.
             </p>
-            <div className="mt-5 flex gap-3">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={onDeleteAccount}
-                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 Excluir conta
               </button>
@@ -789,24 +789,24 @@ export function SettingsView({
       {/* Secure Email Change Modal */}
       {emailModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+          <div className="bg-white rounded-3xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 shadow-2xl border border-slate-100 relative">
             <button
               type="button"
               onClick={() => setEmailModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="w-9 h-9 rounded-full bg-[#DDF2FD] text-sky-700 flex items-center justify-center">
-                <Mail className="w-4 h-4" />
+            <div className="flex items-center gap-3 mb-4 pr-8">
+              <span className="w-11 h-11 rounded-full bg-[#DDF2FD] text-sky-700 flex items-center justify-center shrink-0">
+                <Mail className="w-5 h-5" />
               </span>
               <div>
-                <h3 className="font-display font-bold text-base text-slate-900">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900">
                   Alterar e-mail com segurança
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs sm:text-sm text-slate-500">
                   {emailStep === 'request'
                     ? 'Etapa 1 de 2 · Confirme sua identidade'
                     : 'Etapa 2 de 2 · Valide o novo endereço'}
@@ -817,7 +817,7 @@ export function SettingsView({
             {emailStep === 'request' ? (
               <form onSubmit={handleRequestEmailSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Senha atual
                   </label>
                   <input
@@ -826,11 +826,11 @@ export function SettingsView({
                     value={emailCurrentPass}
                     onChange={(e) => setEmailCurrentPass(e.target.value)}
                     placeholder="Digite sua senha atual"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-sky-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Novo endereço de e-mail
                   </label>
                   <input
@@ -839,28 +839,28 @@ export function SettingsView({
                     value={pendingNewEmail}
                     onChange={(e) => setPendingNewEmail(e.target.value)}
                     placeholder="novo.email@ifce.edu.br"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-sky-400"
                   />
                 </div>
 
                 {emailErr && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-700">
                     {emailErr}
                   </div>
                 )}
 
-                <div className="flex justify-end gap-2.5">
+                <div className="flex justify-end gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setEmailModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={emailBusy}
-                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                   >
                     {emailBusy ? 'Enviando...' : 'Enviar código'}
                   </button>
@@ -868,7 +868,7 @@ export function SettingsView({
               </form>
             ) : (
               <form onSubmit={handleConfirmEmailSubmit} className="space-y-4">
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                   {emailSentStatus ? (
                     <>
                       Enviamos um código de 5 dígitos para <strong>{pendingNewEmail}</strong>.
@@ -883,13 +883,13 @@ export function SettingsView({
                 </p>
 
                 {emailDemoCode && !emailSentStatus && (
-                  <div className="rounded-xl bg-[#EBF9EF] border border-[#8CE8A4] px-3.5 py-2 text-xs font-semibold text-emerald-950 text-center tracking-widest">
+                  <div className="rounded-xl bg-[#EBF9EF] border border-[#8CE8A4] px-4 py-2.5 text-sm font-semibold text-emerald-950 text-center tracking-widest">
                     Código: {emailDemoCode}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Código de verificação (5 dígitos)
                   </label>
                   <input
@@ -899,28 +899,28 @@ export function SettingsView({
                     value={emailCode}
                     onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="00000"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-center font-mono text-base tracking-[0.4em] focus:outline-none focus:border-emerald-400"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-center font-mono text-lg tracking-[0.4em] focus:outline-none focus:border-emerald-400"
                   />
                 </div>
 
                 {emailErr && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-700">
                     {emailErr}
                   </div>
                 )}
 
-                <div className="flex justify-end gap-2.5">
+                <div className="flex justify-end gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setEmailStep('request')}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                   >
                     Voltar
                   </button>
                   <button
                     type="submit"
                     disabled={emailBusy || emailCode.length !== 5}
-                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                   >
                     {emailBusy ? 'Confirmando...' : 'Confirmar e-mail'}
                   </button>
@@ -934,32 +934,32 @@ export function SettingsView({
       {/* Secure Password Change Modal */}
       {passModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+          <div className="bg-white rounded-3xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 shadow-2xl border border-slate-100 relative">
             <button
               type="button"
               onClick={() => setPassModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="w-9 h-9 rounded-full bg-[#EBF9EF] text-emerald-700 flex items-center justify-center">
-                <KeyRound className="w-4 h-4" />
+            <div className="flex items-center gap-3 mb-4 pr-8">
+              <span className="w-11 h-11 rounded-full bg-[#EBF9EF] text-emerald-700 flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5" />
               </span>
               <div>
-                <h3 className="font-display font-bold text-base text-slate-900">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-slate-900">
                   Alterar senha da conta
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs sm:text-sm text-slate-500">
                   Mínimo de 6 caracteres com letras e números.
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleChangePasswordSubmit} className="space-y-3.5">
+            <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Senha atual
                 </label>
                 <div className="relative">
@@ -969,12 +969,12 @@ export function SettingsView({
                     value={currentPass}
                     onChange={(e) => setCurrentPass(e.target.value)}
                     placeholder="Digite sua senha atual"
-                    className="w-full px-3.5 py-2 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-400"
+                    className="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-emerald-400"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassFields((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     {showPassFields ? (
                       <EyeOff className="w-4 h-4" />
@@ -986,7 +986,7 @@ export function SettingsView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Nova senha
                 </label>
                 <input
@@ -995,12 +995,12 @@ export function SettingsView({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Ex.: Sea2026Ifce"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-400"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Confirmar nova senha
                 </label>
                 <input
@@ -1009,28 +1009,28 @@ export function SettingsView({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repita a nova senha"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-400"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
               {passErr && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-700">
                   {passErr}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2.5 pt-1">
+              <div className="flex justify-end gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setPassModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={passBusy}
-                  className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                 >
                   {passBusy ? 'Atualizando...' : 'Atualizar senha'}
                 </button>

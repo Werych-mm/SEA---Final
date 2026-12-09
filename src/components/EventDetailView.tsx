@@ -509,39 +509,39 @@ export function EventDetailView({
       {/* Confirmation Modals matching Screenshot 5 */}
       {modal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative border border-slate-100 hover:border-slate-200 transition-all">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setModal(null)}
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar janela"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
 
             {modal === 'follow' && (
               <>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-6">
                   Deseja seguir o organizador deste evento?
                 </h3>
-                <p className="text-xs text-slate-500 mt-2">
+                <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
                   Você receberá atualizações sempre que {organizerDisplayName} publicar novos eventos.
                 </p>
-                <div className="mt-5 space-y-2.5">
+                <div className="mt-6 space-y-3">
                   <button
                     type="button"
                     onClick={async () => {
                       await onToggleFollow(event.organizerId);
                       setModal(null);
                     }}
-                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm transition-all duration-150 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
                   >
                     Não
                   </button>
@@ -551,27 +551,27 @@ export function EventDetailView({
 
             {modal === 'register' && (
               <>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-6">
                   Deseja se cadastrar neste evento?
                 </h3>
-                <p className="text-xs text-slate-500 mt-2">
+                <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
                   Sua vaga ficará reservada e você poderá emitir o certificado após validar presença.
                 </p>
-                <div className="mt-5 space-y-2.5">
+                <div className="mt-6 space-y-3">
                   <button
                     type="button"
                     onClick={async () => {
                       await onRegister(event.id, subTargetId);
                       setModal(null);
                     }}
-                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm transition-all duration-150 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
                   >
                     Não
                   </button>
@@ -581,26 +581,33 @@ export function EventDetailView({
 
             {modal === 'unregister' && (
               <>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-6">
                   {subTargetId
                     ? 'Deseja remover seu cadastro neste subevento?'
                     : 'Deseja remover seu cadastro neste evento?'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
                   Ao remover sua inscrição, sua vaga será liberada para outros participantes e{' '}
                   <strong className="text-slate-700">
                     não será possível se cadastrar novamente
                   </strong>{' '}
                   {subTargetId ? 'neste subevento.' : 'neste evento.'}
                 </p>
-                <div className="mt-5">
+                <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setModal(null)}
+                    className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
+                  >
+                    Manter cadastro
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
                       await onUnregister(event.id, subTargetId);
                       setModal(null);
                     }}
-                    className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
+                    className="flex-1 py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm sm:text-base transition-all duration-150 cursor-pointer"
                   >
                     Remover cadastro
                   </button>
@@ -610,18 +617,18 @@ export function EventDetailView({
 
             {modal === 'cancel-event' && onCancelEvent && (
               <>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-6">
                   Cancelar este evento?
                 </h3>
-                <p className="text-xs text-slate-500 mt-2">
+                <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
                   &ldquo;{event.title}&rdquo; será marcado como Cancelado e os participantes
                   inscritos receberão uma notificação.
                 </p>
-                <div className="mt-5 flex gap-2.5">
+                <div className="mt-6 flex gap-3">
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-all duration-150 cursor-pointer"
+                    className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Voltar
                   </button>
@@ -637,7 +644,7 @@ export function EventDetailView({
                         setActionBusy(false);
                       }
                     }}
-                    className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-xs transition-all duration-150 cursor-pointer"
+                    className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     {actionBusy ? 'Cancelando...' : 'Confirmar cancelamento'}
                   </button>
@@ -647,18 +654,18 @@ export function EventDetailView({
 
             {modal === 'delete-event' && onDeleteEvent && (
               <>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 pr-6">
                   Excluir evento permanentemente?
                 </h3>
-                <p className="text-xs text-slate-500 mt-2">
+                <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
                   Esta ação removerá &ldquo;{event.title}&rdquo; e suas inscrições permanentemente do
                   sistema.
                 </p>
-                <div className="mt-5 flex gap-2.5">
+                <div className="mt-6 flex gap-3">
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-all duration-150 cursor-pointer"
+                    className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Voltar
                   </button>
@@ -675,7 +682,7 @@ export function EventDetailView({
                         setActionBusy(false);
                       }
                     }}
-                    className="flex-1 py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-xs transition-all duration-150 cursor-pointer"
+                    className="flex-1 py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     {actionBusy ? 'Excluindo...' : 'Excluir evento'}
                   </button>

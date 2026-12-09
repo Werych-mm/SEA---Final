@@ -439,6 +439,21 @@ export default function App() {
 
   async function handleRegisterEvent(eventId: string, subeventId?: string) {
     if (!user || !authToken) return;
+    const wasCancelled = registrations.some(
+      (r) =>
+        r.eventId === eventId &&
+        r.userId === user.id &&
+        (r.subeventId || undefined) === (subeventId || undefined) &&
+        r.status === 'cancelado'
+    );
+    if (wasCancelled) {
+      showToast(
+        'Você já removeu seu cadastro e não é possível se inscrever novamente.',
+        'err'
+      );
+      return;
+    }
+    abortPendingBootstraps();
     const res = await apiFetch(`/api/events/${eventId}/register`, {
       method: 'POST',
       headers: buildAuthHeaders(undefined, { 'Content-Type': 'application/json' }),
@@ -457,16 +472,44 @@ export default function App() {
 
   async function handleUnregisterEvent(eventId: string, subeventId?: string) {
     if (!user || !authToken) return;
+    abortPendingBootstraps();
     const q = subeventId ? `?subeventId=${encodeURIComponent(subeventId)}` : '';
     const res = await apiFetch(`/api/events/${eventId}/register${q}`, {
       method: 'DELETE',
       headers: buildAuthHeaders(),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
+      setRegistrations((prev) => {
+        let matched = false;
+        const next = prev.map((r) => {
+          if (
+            r.eventId === eventId &&
+            r.userId === user.id &&
+            (r.subeventId || undefined) === (subeventId || undefined)
+          ) {
+            matched = true;
+            return {
+              ...r,
+              status: 'cancelado' as const,
+              checkedInCode: undefined,
+              checkedInAt: undefined,
+              certificateCode: undefined,
+            };
+          }
+          return r;
+        });
+        if (!matched && data.registration) {
+          return [data.registration, ...next];
+        }
+        return next;
+      });
+      if (data.event) {
+        setEvents((prev) => prev.map((e) => (e.id === data.event.id ? data.event : e)));
+      }
       showToast('Inscrição removida.');
       await loadBootstrap();
     } else {
-      const data = await res.json().catch(() => ({}));
       if (!handleSessionError(res.status, data.error)) {
         showToast(data.error || 'Não foi possível remover a inscrição.', 'err');
       }
@@ -1127,16 +1170,18 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSendAnnouncementSubmit}
-            className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100"
+            className="bg-white rounded-3xl shadow-2xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 space-y-5 border border-slate-100"
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-full bg-[#EBF9EF] text-emerald-700 flex items-center justify-center">
-                  <BellPlus className="w-4 h-4" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-full bg-[#EBF9EF] text-emerald-700 flex items-center justify-center shrink-0">
+                  <BellPlus className="w-5 h-5" />
                 </span>
-                <div>
-                  <h3 className="font-display text-base font-bold text-slate-900">Enviar aviso</h3>
-                  <p className="text-[11px] text-slate-500 truncate max-w-[260px]">
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+                    Enviar aviso
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-500 truncate max-w-[360px]">
                     {announceEvent.title}
                   </p>
                 </div>
@@ -1144,14 +1189,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAnnounceEvent(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Mensagem aos participantes
               </label>
               <textarea
@@ -1160,22 +1205,22 @@ export default function App() {
                 value={announceMessage}
                 onChange={(e) => setAnnounceMessage(e.target.value)}
                 placeholder="Ex.: O evento começará com 10 minutos de atraso no Auditório Principal..."
-                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-400 resize-none"
+                className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm sm:text-base focus:outline-none focus:border-emerald-400 resize-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2.5">
+            <div className="flex justify-end gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => setAnnounceEvent(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={announceSubmitting || !announceMessage.trim()}
-                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {announceSubmitting ? 'Enviando...' : 'Enviar aviso'}
               </button>
@@ -1187,27 +1232,29 @@ export default function App() {
       {/* Cancelar evento modal (three-dots menu on HomeView) */}
       {cancelEventTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 relative">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center border border-slate-100 relative">
             <button
               type="button"
               onClick={() => setCancelEventTarget(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
-            <div className="w-11 h-11 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
-              <Ban className="w-5 h-5" />
+            <div className="w-13 h-13 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4">
+              <Ban className="w-6 h-6" />
             </div>
-            <h3 className="font-display text-lg font-bold text-slate-900">Cancelar evento?</h3>
-            <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+              Cancelar evento?
+            </h3>
+            <p className="text-sm sm:text-base text-slate-500 mt-2.5 leading-relaxed">
               &ldquo;{cancelEventTarget.title}&rdquo; será marcado como Cancelado e todos os
               participantes inscritos receberão uma notificação.
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setCancelEventTarget(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>
@@ -1223,7 +1270,7 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {deleteSubmitting ? 'Cancelando...' : 'Confirmar cancelamento'}
               </button>
@@ -1235,23 +1282,25 @@ export default function App() {
       {/* Excluir evento modal (three-dots menu on HomeView) */}
       {deleteEventTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 relative">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center border border-slate-100 relative">
             <button
               type="button"
               onClick={() => setDeleteEventTarget(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
-            <div className="w-11 h-11 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-3">
-              <Trash2 className="w-5 h-5" />
+            <div className="w-13 h-13 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6" />
             </div>
-            <h3 className="font-display text-lg font-bold text-slate-900">Excluir evento?</h3>
-            <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+              Excluir evento?
+            </h3>
+            <p className="text-sm sm:text-base text-slate-500 mt-2.5 leading-relaxed">
               &ldquo;{deleteEventTarget.title}&rdquo; será removido permanentemente do sistema. Você
               também pode apenas cancelar para manter o histórico.
             </p>
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
                 disabled={deleteSubmitting}
@@ -1264,7 +1313,7 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {deleteSubmitting ? 'Excluindo...' : 'Excluir permanentemente'}
               </button>
@@ -1280,14 +1329,14 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Apenas cancelar evento
               </button>
               <button
                 type="button"
                 onClick={() => setDeleteEventTarget(null)}
-                className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>
@@ -1299,7 +1348,7 @@ export default function App() {
       {toast && (
         <div className="fixed bottom-5 right-5 z-50">
           <div
-            className={`px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold border ${
+            className={`px-5 py-3 rounded-xl shadow-lg text-sm font-semibold border ${
               toast.kind === 'err'
                 ? 'bg-rose-50 border-rose-200 text-rose-800'
                 : 'bg-[#EBF9EF] border-[#7BE495] text-emerald-950'

@@ -740,43 +740,45 @@ export function AdminManagementView({
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveUserModal}
-            className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100"
+            className="bg-white rounded-3xl shadow-2xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 space-y-5 border border-slate-100"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-slate-900">Editar usuário</h3>
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+                Editar usuário
+              </h3>
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Nome</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nome</label>
                 <input
                   type="text"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value.replace(/\d/g, ''))}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">E-mail</label>
                 <input
                   type="email"
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                     Matrícula / SIAPE
                   </label>
                   <input
@@ -795,11 +797,13 @@ export function AdminManagementView({
                       )
                     }
                     placeholder="Opcional"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Perfil</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Perfil
+                  </label>
                   <select
                     value={editRole}
                     onChange={(e) => {
@@ -809,7 +813,7 @@ export function AdminManagementView({
                         setEditDoc((prev) => prev.replace(/\D/g, ''));
                       }
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base bg-white"
                   >
                     <option value={UserRole.Estudante}>Estudante</option>
                     <option value={UserRole.Docente}>Docente</option>
@@ -819,42 +823,42 @@ export function AdminManagementView({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Curso / Cargo
                 </label>
                 <input
                   type="text"
                   value={editRoleTitle}
                   onChange={(e) => setEditRoleTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base"
                 />
               </div>
 
               {editingUser.id !== currentUser.id && (
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={editBlocked}
                     onChange={(e) => setEditBlocked(e.target.checked)}
-                    className="rounded border-slate-300 text-rose-600"
+                    className="w-4 h-4 rounded border-slate-300 text-rose-600"
                   />
                   <span>Suspender / bloquear acesso desta conta</span>
                 </label>
               )}
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-2">
+            <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="px-4 py-2 rounded-xl bg-[#BCE7FA] hover:bg-[#9cdbf7] text-slate-900 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#BCE7FA] hover:bg-[#9cdbf7] text-slate-900 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {submitting ? 'Salvando...' : 'Salvar edições'}
               </button>
@@ -866,26 +870,26 @@ export function AdminManagementView({
       {/* Confirm User Action Modal */}
       {confirmUserAction && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100">
-            <h3 className="font-display text-lg font-bold text-slate-900">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center border border-slate-100">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
               {confirmUserAction.kind === 'delete'
                 ? 'Excluir usuário permanentemente?'
                 : confirmUserAction.user.blocked
                   ? 'Desbloquear usuário?'
                   : 'Bloquear acesso do usuário?'}
             </h3>
-            <p className="text-xs text-slate-500 mt-2">
+            <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
               {confirmUserAction.kind === 'delete'
                 ? `A conta de ${confirmUserAction.user.name} e suas inscrições serão removidas.`
                 : confirmUserAction.user.blocked
                   ? `${confirmUserAction.user.name} poderá acessar o SEA novamente.`
                   : `${confirmUserAction.user.name} não poderá entrar no sistema até ser desbloqueado.`}
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmUserAction(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
@@ -893,7 +897,7 @@ export function AdminManagementView({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmUserModal}
-                className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                className={`flex-1 py-3 rounded-xl text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
                   confirmUserAction.kind === 'block' && confirmUserAction.user.blocked
                     ? 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
                     : 'bg-[#FF7A7A] hover:bg-[#f46464] text-white'
@@ -909,22 +913,22 @@ export function AdminManagementView({
       {/* Confirm Event Action Modal */}
       {confirmEventAction && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100">
-            <h3 className="font-display text-lg font-bold text-slate-900">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md sm:max-w-lg w-full p-7 sm:p-8 text-center border border-slate-100">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
               {confirmEventAction.kind === 'delete'
                 ? 'Excluir evento permanentemente?'
                 : 'Cancelar este evento?'}
             </h3>
-            <p className="text-xs text-slate-500 mt-2">
+            <p className="text-sm sm:text-base text-slate-500 mt-3 leading-relaxed">
               {confirmEventAction.kind === 'delete'
                 ? `"${confirmEventAction.event.title}" será removido do banco de dados.`
                 : `"${confirmEventAction.event.title}" será marcado como Cancelado e notificará os participantes.`}
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmEventAction(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>
@@ -932,7 +936,7 @@ export function AdminManagementView({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmEventModal}
-                className="flex-1 py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-sm font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {confirmEventAction.kind === 'delete' ? 'Excluir evento' : 'Cancelar evento'}
               </button>

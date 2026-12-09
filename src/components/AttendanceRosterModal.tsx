@@ -122,33 +122,33 @@ export function AttendanceRosterModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-slate-100 rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 transition-shadow">
+      <div className="bg-slate-100 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden border border-slate-200 transition-shadow">
         {/* Top Modal Toolbar */}
-        <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
+        <div className="px-6 py-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 truncate">
               Registro de Presença
             </h3>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#E3F2E8] text-emerald-950 text-[11px] font-semibold tabular-nums">
+            <span className="inline-flex items-center px-3 py-1 rounded-md bg-[#E3F2E8] text-emerald-950 text-xs font-semibold tabular-nums">
               {rosterRegs.length} {rosterRegs.length === 1 ? 'inscrito' : 'inscritos'} ·{' '}
               {presentCount} {presentCount === 1 ? 'presente' : 'presentes'}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 text-xs font-bold transition-all duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-4 h-4" />
               Imprimir / Salvar PDF
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar registro de presença"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -157,13 +157,13 @@ export function AttendanceRosterModal({
 
         {/* Subevent Selector + Code Bar (when subevents exist or code actions apply) */}
         {(event.subevents.length > 0 || onGenerateCode) && (
-          <div className="px-5 py-2.5 bg-[#F6FCF8] border-b border-[#DDF3E4] flex flex-wrap items-center justify-between gap-2.5 shrink-0 print:hidden">
+          <div className="px-6 py-3 bg-[#F6FCF8] border-b border-[#DDF3E4] flex flex-wrap items-center justify-between gap-2.5 shrink-0 print:hidden">
             {event.subevents.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedSubId(null)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
                     !activeSub
                       ? 'bg-[#C1F4CC] text-emerald-950 shadow-2xs'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:border-emerald-300'
@@ -190,7 +190,7 @@ export function AttendanceRosterModal({
                       key={sub.id}
                       type="button"
                       onClick={() => setSelectedSubId(sub.id)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer max-w-[230px] truncate ${
+                      className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer max-w-[260px] truncate ${
                         isSel
                           ? 'bg-[#DDF2FD] border border-[#74C2F1] text-slate-900 shadow-2xs'
                           : 'bg-white border border-slate-200 text-slate-600 hover:bg-sky-50 hover:border-sky-300'
@@ -203,7 +203,7 @@ export function AttendanceRosterModal({
                 })}
               </div>
             ) : (
-              <div className="text-xs font-medium text-slate-600 truncate max-w-md">
+              <div className="text-sm font-medium text-slate-600 truncate max-w-md">
                 {event.title}
               </div>
             )}
@@ -214,28 +214,28 @@ export function AttendanceRosterModal({
                   <button
                     type="button"
                     onClick={() => handleCopy(activeCode)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-xs font-mono font-bold text-emerald-900 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-xs sm:text-sm font-mono font-bold text-emerald-900 transition-colors cursor-pointer"
                     title="Copiar código de presença"
                   >
-                    <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
+                    <KeyRound className="w-4 h-4 text-emerald-600" />
                     <span>{activeCode}</span>
                     {copiedCode ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-4 h-4 text-emerald-600" />
                     ) : (
-                      <Copy className="w-3 h-3 text-slate-400" />
+                      <Copy className="w-3.5 h-3.5 text-slate-400" />
                     )}
                   </button>
                 ) : codeStatus === 'ok' ? (
                   <button
                     type="button"
                     onClick={() => onGenerateCode(event.id, activeSub?.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-xs text-emerald-950 text-xs font-semibold transition-all duration-150 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-xs text-emerald-950 text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer"
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
+                    <KeyRound className="w-4 h-4" />
                     {activeSub ? 'Gerar código do subevento' : 'Gerar código de presença'}
                   </button>
                 ) : codeStatus === 'not_started' ? (
-                  <span className="text-[11px] font-medium text-sky-700 bg-sky-50 border border-sky-100 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 px-3 py-1 rounded-lg">
                     Código disponível às {startTime}
                   </span>
                 ) : null}
@@ -248,7 +248,7 @@ export function AttendanceRosterModal({
         <div className="overflow-y-auto p-3 sm:p-6 flex-1">
           <div
             id="printable-attendance"
-            className="bg-white mx-auto max-w-[820px] px-6 py-7 sm:px-10 sm:py-9 shadow-sm border border-slate-200 print:border-0 print:px-8 print:py-6"
+            className="bg-white mx-auto max-w-[880px] px-6 py-7 sm:px-10 sm:py-9 shadow-sm border border-slate-200 print:border-0 print:px-8 print:py-6"
           >
             {/* Document Header: IFCE Logo | REGISTRO DE PRESENÇA | SEA IFCE */}
             <div className="flex items-center justify-between gap-4 pb-3 border-b-[1.5px] border-slate-600">

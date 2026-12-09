@@ -407,25 +407,27 @@ export function MyRegistrationsView({
 
       {infoModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100 hover:border-slate-200 transition-all">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg sm:max-w-xl w-full p-7 sm:p-8 relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setInfoModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar instruções"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
 
-            <h3 className="font-display font-bold text-lg text-slate-900">Código de presença</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+            <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900 pr-8">
+              Código de presença
+            </h3>
+            <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
               O código de presença é um código único gerado para este evento, que os participantes
               devem informar para confirmar sua presença.
             </p>
 
-            <div className="mt-4 pt-4 border-t border-emerald-100">
-              <div className="text-xs font-bold text-slate-900 mb-3">Como funciona?</div>
-              <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="mt-5 pt-5 border-t border-emerald-100">
+              <div className="text-sm font-bold text-slate-900 mb-3.5">Como funciona?</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-center">
                 {[
                   {
                     step: '1',
@@ -442,12 +444,12 @@ export function MyRegistrationsView({
                 ].map((item) => (
                   <div
                     key={item.step}
-                    className="space-y-2 rounded-xl p-2 hover:bg-[#F3FCF5] transition-colors"
+                    className="space-y-2.5 rounded-2xl p-3 hover:bg-[#F3FCF5] transition-colors"
                   >
-                    <div className="w-6 h-6 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-xs flex items-center justify-center mx-auto">
+                    <div className="w-8 h-8 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-sm flex items-center justify-center mx-auto">
                       {item.step}
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-snug">{item.text}</p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.text}</p>
                   </div>
                 ))}
               </div>
