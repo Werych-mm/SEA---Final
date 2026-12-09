@@ -62,6 +62,12 @@ export function HomeView({
       .map((r) => r.eventId)
   );
 
+  const myCancelledRegIds = new Set(
+    registrations
+      .filter((r) => r.userId === user.id && r.status === 'cancelado' && !r.subeventId)
+      .map((r) => r.eventId)
+  );
+
   const myRegisteredEventIds = new Set(
     registrations
       .filter((r) => r.userId === user.id && r.status !== 'cancelado')
@@ -190,6 +196,9 @@ export function HomeView({
                   key={evt.id}
                   event={evt}
                   isRegistered={myActiveRegIds.has(evt.id)}
+                  isRegistrationCancelled={
+                    !myActiveRegIds.has(evt.id) && myCancelledRegIds.has(evt.id)
+                  }
                   onOpenDetail={onOpenDetail}
                   onRegisterClick={onRegisterClick}
                   canManage={canManage}
@@ -518,6 +527,9 @@ export function HomeView({
                       key={evt.id}
                       event={evt}
                       isRegistered={myActiveRegIds.has(evt.id)}
+                      isRegistrationCancelled={
+                        !myActiveRegIds.has(evt.id) && myCancelledRegIds.has(evt.id)
+                      }
                       onOpenDetail={onOpenDetail}
                       onRegisterClick={onRegisterClick}
                       canManage={canManage}

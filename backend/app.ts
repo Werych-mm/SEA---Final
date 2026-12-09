@@ -1229,10 +1229,17 @@ export function createBackendApp(): express.Express {
           (r) =>
             r.eventId === evt.id &&
             r.userId === authUser.id &&
-            (r.subeventId || undefined) === (subeventId || undefined) &&
-            r.status !== 'cancelado'
+            (r.subeventId || undefined) === (subeventId || undefined)
         );
         if (existing) {
+          if (existing.status === 'cancelado') {
+            throw new HttpError(
+              403,
+              subeventId
+                ? 'Você já removeu seu cadastro deste subevento e não é permitido se inscrever novamente.'
+                : 'Você já removeu seu cadastro deste evento e não é permitido se inscrever novamente.'
+            );
+          }
           throw new HttpError(409, 'Você já possui inscrição ativa neste evento.');
         }
 
@@ -1306,7 +1313,11 @@ export function createBackendApp(): express.Express {
         if (idx === -1) {
           throw new HttpError(404, 'Inscrição ativa não encontrada.');
         }
-        db.registrations.splice(idx, 1);
+        const foundReg = db.registrations[idx];
+        foundReg.status = 'cancelado';
+        foundReg.checkedInCode = undefined;
+        foundReg.checkedInAt = undefined;
+        foundReg.certificateCode = undefined;
         if (subeventId) {
           const sub = evt.subevents.find((s) => s.id === subeventId);
           if (sub && sub.registeredCount > 0) sub.registeredCount -= 1;
@@ -1342,6 +1353,9 @@ export function createBackendApp(): express.Express {
         const foundReg = db.registrations.find((r) => r.id === registrationId);
         if (!foundReg) {
           throw new HttpError(404, 'Inscrição não encontrada.');
+        }
+        if (foundReg.status === 'cancelado') {
+          throw new HttpError(400, 'Esta inscrição foi removida e não pode ser validada.');
         }
         if (foundReg.userId !== authUser.id && authUser.role !== UserRole.Admin) {
           throw new HttpError(403, 'Sem permissão para validar esta inscrição.');
@@ -1420,6 +1434,9 @@ export function createBackendApp(): express.Express {
         const reg = db.registrations.find((r) => r.id === registrationId);
         if (!reg) {
           throw new HttpError(404, 'Inscrição não encontrada.');
+        }
+        if (reg.status === 'cancelado') {
+          throw new HttpError(400, 'Esta inscrição foi removida pelo participante.');
         }
         const evt = db.events.find((e) => e.id === reg.eventId);
         if (!evt) {

@@ -489,9 +489,23 @@ export default function App() {
         section: 'event-detail',
         selectedEventId: evt.id,
       });
-    } else {
-      await handleRegisterEvent(evt.id);
+      return;
     }
+    const wasCancelled = registrations.some(
+      (r) =>
+        r.eventId === evt.id &&
+        r.userId === user.id &&
+        !r.subeventId &&
+        r.status === 'cancelado'
+    );
+    if (wasCancelled) {
+      showToast(
+        'Você já removeu seu cadastro deste evento e não é possível se inscrever novamente.',
+        'err'
+      );
+      return;
+    }
+    await handleRegisterEvent(evt.id);
   }
 
   async function handleSaveEvent(payload: Partial<EventItem>, isEdit: boolean) {

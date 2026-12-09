@@ -16,6 +16,7 @@ import { EventItem } from '../types';
 interface EventCardProps {
   event: EventItem;
   isRegistered: boolean;
+  isRegistrationCancelled?: boolean;
   onOpenDetail: (eventId: string) => void;
   onRegisterClick: (event: EventItem) => void;
   compact?: boolean;
@@ -36,6 +37,7 @@ export function formatShortDate(isoDate: string): string {
 export function EventCard({
   event,
   isRegistered,
+  isRegistrationCancelled = false,
   onOpenDetail,
   onRegisterClick,
   compact = false,
@@ -196,6 +198,13 @@ export function EventCard({
           ) : isFinished ? (
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
               Finalizado
+            </span>
+          ) : !isRegistered && isRegistrationCancelled ? (
+            <span
+              title="Você removeu seu cadastro e não é possível se inscrever novamente"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed whitespace-nowrap"
+            >
+              Cadastro removido
             </span>
           ) : (
             <button

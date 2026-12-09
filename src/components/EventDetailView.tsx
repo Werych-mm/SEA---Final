@@ -89,6 +89,24 @@ export function EventDetailView({
       )
     : isRegisteredMain;
 
+  const isCancelledMain = registrations.some(
+    (r) =>
+      r.eventId === event.id &&
+      r.userId === currentUser.id &&
+      !r.subeventId &&
+      r.status === 'cancelado'
+  );
+
+  const isCancelledTarget = activeSub
+    ? registrations.some(
+        (r) =>
+          r.eventId === event.id &&
+          r.subeventId === activeSub.id &&
+          r.userId === currentUser.id &&
+          r.status === 'cancelado'
+      )
+    : isCancelledMain;
+
   const isFollowingOrganizer = Boolean(
     organizer && currentUser.following.includes(organizer.id)
   );
@@ -346,6 +364,15 @@ export function EventDetailView({
                         r.userId === currentUser.id &&
                         r.status !== 'cancelado'
                     );
+                    const isSubCancelled =
+                      !isSubReg &&
+                      registrations.some(
+                        (r) =>
+                          r.eventId === event.id &&
+                          r.subeventId === sub.id &&
+                          r.userId === currentUser.id &&
+                          r.status === 'cancelado'
+                      );
                     return (
                       <div
                         key={sub.id}
@@ -395,6 +422,13 @@ export function EventDetailView({
                             <span className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold whitespace-nowrap shrink-0">
                               {isSubReg ? 'Cadastrado' : 'Inscrições encerradas'}
                             </span>
+                          ) : isSubCancelled ? (
+                            <span
+                              title="Você removeu seu cadastro e não é possível se inscrever novamente"
+                              className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold whitespace-nowrap shrink-0 cursor-not-allowed"
+                            >
+                              Cadastro removido
+                            </span>
                           ) : (
                             <button
                               type="button"
@@ -435,6 +469,10 @@ export function EventDetailView({
               ) : event.status === EventStatus.Finalizado ? (
                 <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
                   Evento finalizado
+                </span>
+              ) : !isRegisteredTarget && isCancelledTarget ? (
+                <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
+                  Cadastro removido · nova inscrição bloqueada
                 </span>
               ) : isRestricted && !isRegisteredTarget ? (
                 <span className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
@@ -544,10 +582,16 @@ export function EventDetailView({
             {modal === 'unregister' && (
               <>
                 <h3 className="font-display text-lg font-bold text-slate-900">
-                  Deseja remover seu cadastro neste evento?
+                  {subTargetId
+                    ? 'Deseja remover seu cadastro neste subevento?'
+                    : 'Deseja remover seu cadastro neste evento?'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-2">
-                  Ao remover sua inscrição, sua vaga será liberada para outros participantes.
+                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                  Ao remover sua inscrição, sua vaga será liberada para outros participantes e{' '}
+                  <strong className="text-slate-700">
+                    não será possível se cadastrar novamente
+                  </strong>{' '}
+                  {subTargetId ? 'neste subevento.' : 'neste evento.'}
                 </p>
                 <div className="mt-5">
                   <button
