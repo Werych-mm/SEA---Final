@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -65,10 +65,24 @@ export function MyRegistrationsView({
 }: MyRegistrationsViewProps) {
   const [tab, setTab] = useState<'active' | 'past'>('active');
   const [query, setQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState<'recent' | 'oldest'>('recent');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
   const [errorMap, setErrorMap] = useState<Record<string, string>>({});
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [filterOpen]);
 
   const myRegs = registrations.filter(
     (r) => r.userId === user.id && r.status !== 'cancelado'
@@ -85,20 +99,34 @@ export function MyRegistrationsView({
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  const filtered = enriched.filter(({ reg, event, sub }) => {
-    const title = (sub ? sub.title : event.title).toLowerCase();
-    if (query.trim() && !title.includes(query.toLowerCase())) return false;
+  const getTimestampMs = (item: (typeof enriched)[number]): number => {
+    const regMs = new Date(item.reg.registeredAt).getTime();
+    if (!Number.isNaN(regMs)) return regMs;
+    const dateStr = (item.sub ? item.sub.startDate : item.event.startDate) || '';
+    const timeStr = (item.sub ? item.sub.startTime : item.event.startTime) || '00:00';
+    const schedMs = new Date(`${dateStr}T${timeStr}:00-03:00`).getTime();
+    return Number.isNaN(schedMs) ? 0 : schedMs;
+  };
 
-    const scheduleTarget = sub
-      ? { ...sub, status: event.status }
-      : event;
-    const stillOpenForCode = reg.status !== 'presente' && isWithin24hCodeWindow(scheduleTarget);
-    const isPast =
-      reg.status === 'presente' ||
-      event.status === EventStatus.Cancelado ||
-      (event.status === EventStatus.Finalizado && !stillOpenForCode);
-    return tab === 'past' ? isPast : !isPast;
-  });
+  const filtered = enriched
+    .filter(({ reg, event, sub }) => {
+      const title = (sub ? sub.title : event.title).toLowerCase();
+      if (query.trim() && !title.includes(query.toLowerCase())) return false;
+
+      const scheduleTarget = sub
+        ? { ...sub, status: event.status }
+        : event;
+      const stillOpenForCode = reg.status !== 'presente' && isWithin24hCodeWindow(scheduleTarget);
+      const isPast =
+        reg.status === 'presente' ||
+        event.status === EventStatus.Cancelado ||
+        (event.status === EventStatus.Finalizado && !stillOpenForCode);
+      return tab === 'past' ? isPast : !isPast;
+    })
+    .sort((a, b) => {
+      const diff = getTimestampMs(a) - getTimestampMs(b);
+      return sortOrder === 'oldest' ? diff : -diff;
+    });
 
   async function handleValidateCode(regId: string) {
     const code = (codeInputs[regId] || '').trim();
@@ -195,10 +223,46 @@ export function MyRegistrationsView({
 
       {/* Filter & Count row */}
       <div className="flex items-center justify-between text-xs text-slate-600">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-white">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-          Filtrar
-        </span>
+        <div className="relative inline-block" ref={filterRef}>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((v) => !v)}
+            aria-expanded={filterOpen}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
+            <span>Filtrar: {sortOrder === 'recent' ? 'Mais recentes' : 'Mais antigos'}</span>
+          </button>
+
+          {filterOpen && (
+            <div className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-slate-200 p-1.5 z-20 space-y-1">
+              {[
+                { key: 'recent' as const, label: 'Mais recentes' },
+                { key: 'oldest' as const, label: 'Mais antigos' },
+              ].map((opt) => {
+                const active = sortOrder === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => {
+                      setSortOrder(opt.key);
+                      setFilterOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#EBF9EF] text-emerald-950'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {active && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <span className="tabular-nums font-medium">
           Total de inscrições: <strong>{filtered.length}</strong>
         </span>
