@@ -748,13 +748,13 @@ export function AppShell({
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 max-w-[1360px] 2xl:max-w-[1680px] w-full mx-auto">
           {children}
         </main>
 
         {/* Institutional Footer (Screenshot 1) */}
         <footer className="bg-[#DCF6E4] border-t border-[#C4ECD0] px-6 sm:px-10 py-3 mt-12">
-          <div className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="max-w-[1360px] 2xl:max-w-[1680px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
             <SeaLogo size="sm" variant="footer" />
             <p className="text-xs text-slate-700 text-center">
               © 2026 SEA - IFCE Campus Cedro. Todos os direitos reservados.

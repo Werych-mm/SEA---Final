@@ -25,17 +25,42 @@ export function parseMinutes(timeStr: string): number | null {
   return h * 60 + min;
 }
 
+export function isValidCalendarDate(dateStr: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateStr || '').trim());
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 2024 || year > 2035 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+}
+
 export function parseCampusDateTimeMs(dateStr: string, timeStr: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test((dateStr || '').trim())) return null;
-  if (!/^\d{2}:\d{2}$/.test((timeStr || '').trim())) return null;
-  const ms = new Date(`${dateStr.trim()}T${timeStr.trim()}:00-03:00`).getTime();
+  const cleanDate = (dateStr || '').trim();
+  const cleanTime = (timeStr || '').trim();
+  if (!isValidCalendarDate(cleanDate)) return null;
+  if (parseMinutes(cleanTime) === null) return null;
+  const ms = new Date(`${cleanDate}T${cleanTime}:00-03:00`).getTime();
   return Number.isNaN(ms) ? null : ms;
 }
 
 export const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function isWithinAttendanceCodeWindow(
-  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'status'>,
+  evt: {
+    startDate: string;
+    endDate?: string;
+    startTime: string;
+    endTime: string;
+    status?: EventStatus;
+  },
   nowMs = Date.now()
 ): { allowed: boolean; reason?: 'cancelled' | 'not_started' | 'expired' } {
   if (evt.status === EventStatus.Cancelado) {
@@ -52,17 +77,52 @@ export function isWithinAttendanceCodeWindow(
   return { allowed: true };
 }
 
+export function hasInvalidEventSchedule(
+  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime'> & {
+    createdAt?: string;
+  }
+): boolean {
+  const sDate = (evt.startDate || '').trim();
+  const eDate = (evt.endDate || evt.startDate || '').trim();
+  if (!isValidCalendarDate(sDate) || !isValidCalendarDate(eDate)) {
+    return true;
+  }
+  if (eDate < sDate) {
+    return true;
+  }
+  const startMs = parseCampusDateTimeMs(sDate, evt.startTime);
+  const endMs = parseCampusDateTimeMs(eDate, evt.endTime);
+  if (startMs === null || endMs === null || endMs <= startMs) {
+    return true;
+  }
+  if (evt.createdAt) {
+    const createdMs = Date.parse(evt.createdAt);
+    if (!Number.isNaN(createdMs) && startMs < createdMs - 15 * 60 * 1000) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function computeAutomaticEventStatus(
-  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'status'>,
+  evt: Pick<EventItem, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'status'> & {
+    createdAt?: string;
+  },
   nowMs = Date.now()
 ): EventStatus {
   if (evt.status === EventStatus.Cancelado) {
     return EventStatus.Cancelado;
   }
-  const startMs = parseCampusDateTimeMs(evt.startDate, evt.startTime);
-  const endMs = parseCampusDateTimeMs(evt.endDate || evt.startDate, evt.endTime);
+  const sDate = (evt.startDate || '').trim();
+  const eDate = (evt.endDate || evt.startDate || '').trim();
+  const startMs = parseCampusDateTimeMs(sDate, evt.startTime);
+  const endMs = parseCampusDateTimeMs(eDate, evt.endTime);
+
   if (endMs !== null && nowMs >= endMs) {
     return EventStatus.Finalizado;
+  }
+  if (hasInvalidEventSchedule(evt)) {
+    return EventStatus.Cancelado;
   }
   if (startMs !== null && nowMs >= startMs) {
     return EventStatus.EmAndamento;
@@ -79,7 +139,10 @@ export function validateAndComputeEventWorkload(params: {
 }): { error?: string; computedHours: number } {
   const sDate = (params.startDate || '').trim();
   const eDate = (params.endDate || params.startDate || '').trim();
-  if (sDate && eDate && eDate < sDate) {
+  if (!isValidCalendarDate(sDate) || !isValidCalendarDate(eDate)) {
+    return { error: 'Informe datas válidas para o evento.', computedHours: 0 };
+  }
+  if (eDate < sDate) {
     return { error: 'A data final não pode ser anterior à data inicial.', computedHours: 0 };
   }
 

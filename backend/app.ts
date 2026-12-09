@@ -16,6 +16,7 @@ import { getMailerStatus, sendVerificationEmail } from './mailer';
 import {
   computeAutomaticEventStatus,
   isWithinAttendanceCodeWindow,
+  parseCampusDateTimeMs,
   POSTER_TECH,
   validateAndComputeEventWorkload,
 } from './seed';
@@ -83,6 +84,24 @@ function syncEventStatuses(db: DatabaseSchema): boolean {
   return changed;
 }
 
+function syncOrganizerMetadata(db: DatabaseSchema): boolean {
+  let changed = false;
+  const userById = new Map(db.users.map((u) => [u.id, u]));
+  for (const evt of db.events) {
+    const org = userById.get(evt.organizerId);
+    if (!org) continue;
+    if (evt.organizerName !== org.name) {
+      evt.organizerName = org.name;
+      changed = true;
+    }
+    if (evt.organizerRoleTitle !== org.roleTitle) {
+      evt.organizerRoleTitle = org.roleTitle;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function createBackendApp(): express.Express {
   const app = express();
   app.use(corsMiddleware);
@@ -101,9 +120,12 @@ export function createBackendApp(): express.Express {
   app.get('/api/bootstrap', async (req, res) => {
     try {
       let db = await dbStorage.read();
-      if (syncEventStatuses(db)) {
+      const statusesDirty = syncEventStatuses(db);
+      const organizersDirty = syncOrganizerMetadata(db);
+      if (statusesDirty || organizersDirty) {
         const synced = await dbStorage.transact((fresh) => {
           syncEventStatuses(fresh);
+          syncOrganizerMetadata(fresh);
           return fresh;
         });
         db = synced.result;
@@ -685,6 +707,8 @@ export function createBackendApp(): express.Express {
           user.notificationPrefs = { ...user.notificationPrefs, ...notificationPrefs };
         }
 
+        syncOrganizerMetadata(db);
+
         return sanitizeUser(user);
       });
 
@@ -939,17 +963,42 @@ export function createBackendApp(): express.Express {
         }
 
         if (Array.isArray(allowedUpdates.subevents)) {
+          const existingById = new Map(found.subevents.map((s) => [s.id, s]));
+          const normalizedSubs = [];
           for (const sub of allowedUpdates.subevents) {
+            const prevSub = existingById.get(sub.id);
+            const subStartDate = sub.startDate || nextStartDate;
+            const subEndDate = sub.endDate || sub.startDate || nextEndDate;
+            const subStartTime = sub.startTime || '14:00';
+            const subEndTime = sub.endTime || '17:00';
+            const subChangedStart =
+              !prevSub ||
+              subStartDate !== prevSub.startDate ||
+              subStartTime !== prevSub.startTime;
+
             const subVal = validateAndComputeEventWorkload({
-              startDate: sub.startDate || nextStartDate,
-              endDate: sub.endDate || sub.startDate || nextEndDate,
-              startTime: sub.startTime || '14:00',
-              endTime: sub.endTime || '17:00',
+              startDate: subStartDate,
+              endDate: subEndDate,
+              startTime: subStartTime,
+              endTime: subEndTime,
+              requireFutureStart: subChangedStart,
             });
             if (subVal.error) {
               throw new HttpError(400, `Subevento "${sub.title}": ${subVal.error}`);
             }
+            normalizedSubs.push({
+              ...sub,
+              startDate: subStartDate,
+              endDate: subEndDate,
+              startTime: subStartTime,
+              endTime: subEndTime,
+              registeredCount: prevSub ? prevSub.registeredCount : Number(sub.registeredCount) || 0,
+              eventCode: prevSub ? prevSub.eventCode ?? null : sub.eventCode ?? null,
+              workloadHours:
+                Number(sub.workloadHours) > 0 ? Number(sub.workloadHours) : subVal.computedHours,
+            });
           }
+          allowedUpdates.subevents = normalizedSubs;
         }
 
         Object.assign(found, allowedUpdates);
@@ -1067,11 +1116,12 @@ export function createBackendApp(): express.Express {
     }
   });
 
-  // Generate check-in attendance code (allowed at any time once event has started)
+  // Generate check-in attendance code (event or subevent, allowed once started and up to 24h after end)
   app.post('/api/events/:id/generate-code', async (req, res) => {
     try {
       const eventId = req.params.id;
-      const { result: evt } = await dbStorage.transact((db) => {
+      const { subeventId } = (req.body || {}) as { subeventId?: string };
+      const { result } = await dbStorage.transact((db) => {
         syncEventStatuses(db);
         const authUser = getBearerUser(req, db);
         if (!authUser) {
@@ -1084,6 +1134,40 @@ export function createBackendApp(): express.Express {
         if (authUser.role !== UserRole.Admin && found.organizerId !== authUser.id) {
           throw new HttpError(403, 'Sem permissão para gerar código deste evento.');
         }
+
+        if (subeventId) {
+          const sub = found.subevents.find((s) => s.id === subeventId);
+          if (!sub) {
+            throw new HttpError(404, 'Subevento não encontrado.');
+          }
+          const subCheck = isWithinAttendanceCodeWindow({
+            startDate: sub.startDate,
+            endDate: sub.endDate,
+            startTime: sub.startTime,
+            endTime: sub.endTime,
+            status: found.status === EventStatus.Cancelado ? EventStatus.Cancelado : undefined,
+          });
+          if (!subCheck.allowed) {
+            if (subCheck.reason === 'cancelled') {
+              throw new HttpError(400, 'Não é possível gerar código para um evento cancelado.');
+            }
+            if (subCheck.reason === 'not_started') {
+              throw new HttpError(
+                400,
+                'O código de presença só pode ser gerado após o início do subevento.'
+              );
+            }
+            throw new HttpError(
+              400,
+              'O prazo de 24 horas após o término do subevento para gerar o código já encerrou.'
+            );
+          }
+          if (!sub.eventCode) {
+            sub.eventCode = randomCode(5);
+          }
+          return { event: found, generatedCode: sub.eventCode };
+        }
+
         const windowCheck = isWithinAttendanceCodeWindow(found);
         if (!windowCheck.allowed) {
           if (windowCheck.reason === 'cancelled') {
@@ -1100,10 +1184,10 @@ export function createBackendApp(): express.Express {
         if (!found.eventCode) {
           found.eventCode = randomCode(5);
         }
-        return found;
+        return { event: found, generatedCode: found.eventCode };
       });
 
-      res.json({ event: evt });
+      res.json(result);
     } catch (err) {
       if (err instanceof HttpError) {
         res.status(err.status).json({ error: err.message });
@@ -1266,7 +1350,19 @@ export function createBackendApp(): express.Express {
         if (!evt) {
           throw new HttpError(404, 'Evento não encontrado.');
         }
-        const windowCheck = isWithinAttendanceCodeWindow(evt);
+        const sub = foundReg.subeventId
+          ? evt.subevents.find((s) => s.id === foundReg.subeventId)
+          : undefined;
+        const scheduleTarget = sub
+          ? {
+              startDate: sub.startDate,
+              endDate: sub.endDate,
+              startTime: sub.startTime,
+              endTime: sub.endTime,
+              status: evt.status === EventStatus.Cancelado ? EventStatus.Cancelado : undefined,
+            }
+          : evt;
+        const windowCheck = isWithinAttendanceCodeWindow(scheduleTarget);
         if (!windowCheck.allowed) {
           if (windowCheck.reason === 'cancelled') {
             throw new HttpError(400, 'Este evento foi cancelado.');
@@ -1280,21 +1376,22 @@ export function createBackendApp(): express.Express {
           );
         }
 
+        const expectedCode = (sub?.eventCode || evt.eventCode || '').trim();
         const cleanCode = (code || '').trim().toUpperCase();
-        if (!evt.eventCode) {
+        if (!expectedCode) {
           throw new HttpError(
             400,
             'O organizador ainda não liberou o código de presença para este evento.'
           );
         }
-        if (cleanCode !== evt.eventCode.toUpperCase()) {
+        if (cleanCode !== expectedCode.toUpperCase()) {
           throw new HttpError(400, 'Código de presença incorreto. Confira com o organizador.');
         }
 
         foundReg.status = 'presente';
-        foundReg.checkedInCode = evt.eventCode;
+        foundReg.checkedInCode = expectedCode;
         foundReg.checkedInAt = new Date().toISOString();
-        foundReg.certificateCode = `SEA-IFCE-2026-${evt.eventCode}-${crypto.randomInt(1000, 10000)}`;
+        foundReg.certificateCode = `SEA-IFCE-2026-${expectedCode}-${crypto.randomInt(1000, 10000)}`;
         return foundReg;
       });
 
@@ -1309,7 +1406,7 @@ export function createBackendApp(): express.Express {
     }
   });
 
-  // Organizer or Admin toggles attendee presence directly
+  // Organizer or Admin toggles attendee presence directly (main event or subevent)
   app.post('/api/registrations/:id/toggle-presence', async (req, res) => {
     try {
       const registrationId = req.params.id;
@@ -1334,7 +1431,18 @@ export function createBackendApp(): express.Express {
         if (evt.status === EventStatus.Cancelado) {
           throw new HttpError(400, 'Não é possível alterar presença de um evento cancelado.');
         }
-        if (evt.status === EventStatus.EmBreve) {
+
+        const sub = reg.subeventId
+          ? evt.subevents.find((s) => s.id === reg.subeventId)
+          : undefined;
+        const subStartMs = sub ? parseCampusDateTimeMs(sub.startDate, sub.startTime) : null;
+        const subHasStarted = subStartMs !== null && Date.now() >= subStartMs;
+
+        if (sub) {
+          if (subStartMs !== null && !subHasStarted && evt.status === EventStatus.EmBreve) {
+            throw new HttpError(400, 'A presença só pode ser marcada após o início do subevento.');
+          }
+        } else if (evt.status === EventStatus.EmBreve) {
           throw new HttpError(400, 'A presença só pode ser marcada após o início do evento.');
         }
 
@@ -1343,6 +1451,24 @@ export function createBackendApp(): express.Express {
           reg.checkedInCode = undefined;
           reg.checkedInAt = undefined;
           reg.certificateCode = undefined;
+        } else if (sub) {
+          const withinSubWindow = isWithinAttendanceCodeWindow({
+            startDate: sub.startDate,
+            endDate: sub.endDate,
+            startTime: sub.startTime,
+            endTime: sub.endTime,
+          }).allowed;
+          const code =
+            sub.eventCode ||
+            evt.eventCode ||
+            (withinSubWindow ? randomCode(5) : 'MANUAL');
+          if (withinSubWindow && !sub.eventCode) {
+            sub.eventCode = code;
+          }
+          reg.status = 'presente';
+          reg.checkedInCode = code;
+          reg.checkedInAt = new Date().toISOString();
+          reg.certificateCode = `SEA-IFCE-2026-${code}-${crypto.randomInt(1000, 10000)}`;
         } else {
           const withinWindow = isWithinAttendanceCodeWindow(evt).allowed;
           const code =

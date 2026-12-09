@@ -255,7 +255,7 @@ export function AdminManagementView({
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-6xl 2xl:max-w-7xl mx-auto space-y-6">
       {/* Top Switcher: Usuários / Eventos (matches Screenshot 202447) */}
       <div className="inline-flex items-center p-1 bg-slate-100/90 rounded-2xl border border-slate-200/70">
         <button
@@ -655,7 +655,7 @@ export function AdminManagementView({
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -755,14 +755,14 @@ export function AdminManagementView({
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="px-4 py-2 rounded-xl bg-[#BCE7FA] hover:bg-[#9cdbf7] text-slate-900 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#BCE7FA] hover:bg-[#9cdbf7] text-slate-900 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {submitting ? 'Salvando...' : 'Salvar edições'}
               </button>
@@ -793,7 +793,7 @@ export function AdminManagementView({
               <button
                 type="button"
                 onClick={() => setConfirmUserAction(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
@@ -801,10 +801,10 @@ export function AdminManagementView({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmUserModal}
-                className={`flex-1 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
                   confirmUserAction.kind === 'block' && confirmUserAction.user.blocked
-                    ? 'bg-[#67E38C] text-emerald-950'
-                    : 'bg-[#FF7A7A] text-white'
+                    ? 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
+                    : 'bg-[#FF7A7A] hover:bg-[#f46464] text-white'
                 }`}
               >
                 Confirmar
@@ -832,7 +832,7 @@ export function AdminManagementView({
               <button
                 type="button"
                 onClick={() => setConfirmEventAction(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>
@@ -840,7 +840,7 @@ export function AdminManagementView({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmEventModal}
-                className="flex-1 py-2 rounded-xl bg-[#FF7A7A] text-white text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {confirmEventAction.kind === 'delete' ? 'Excluir evento' : 'Cancelar evento'}
               </button>

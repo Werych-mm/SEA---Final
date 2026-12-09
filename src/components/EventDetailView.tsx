@@ -14,15 +14,18 @@ import {
   Edit3,
   Ban,
   Trash2,
+  ClipboardList,
 } from 'lucide-react';
 import { EventItem, EventStatus, Registration, UserAccount, UserRole, canViewerFollowUser } from '../types';
 import { formatShortDate } from './EventCard';
+import { AttendanceRosterModal } from './AttendanceRosterModal';
 
 interface EventDetailViewProps {
   event: EventItem;
   selectedSubeventId?: string | null;
   currentUser: UserAccount;
   organizer?: UserAccount;
+  allUsers?: UserAccount[];
   registrations: Registration[];
   onBack: () => void;
   onSelectSubevent?: (subeventId?: string) => void;
@@ -33,6 +36,8 @@ interface EventDetailViewProps {
   onEditEvent?: (event: EventItem) => void;
   onCancelEvent?: (eventId: string) => Promise<void>;
   onDeleteEvent?: (eventId: string) => Promise<void>;
+  onTogglePresence?: (registrationId: string) => Promise<void>;
+  onGenerateCode?: (eventId: string, subeventId?: string) => Promise<void>;
 }
 
 export function EventDetailView({
@@ -40,6 +45,7 @@ export function EventDetailView({
   selectedSubeventId,
   currentUser,
   organizer,
+  allUsers = [],
   registrations,
   onBack,
   onSelectSubevent,
@@ -50,10 +56,13 @@ export function EventDetailView({
   onEditEvent,
   onCancelEvent,
   onDeleteEvent,
+  onTogglePresence,
+  onGenerateCode,
 }: EventDetailViewProps) {
   const [modal, setModal] = useState<
     null | 'follow' | 'register' | 'unregister' | 'cancel-event' | 'delete-event'
   >(null);
+  const [rosterSubId, setRosterSubId] = useState<string | null | undefined>(undefined);
   const [subTargetId, setSubTargetId] = useState<string | undefined>(undefined);
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -107,6 +116,9 @@ export function EventDetailView({
   const canFollowOrganizer =
     organizer ? canViewerFollowUser(currentUser.role, organizer.role) : true;
 
+  const organizerDisplayName = organizer?.name || event.organizerName;
+  const organizerDisplayRoleTitle = organizer?.roleTitle || event.organizerRoleTitle;
+
   function handleShare() {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});
     setCopiedMsg(true);
@@ -114,10 +126,10 @@ export function EventDetailView({
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl 2xl:max-w-7xl mx-auto">
       <div className="bg-white border border-[#B7ECC6] rounded-3xl p-6 sm:p-8 shadow-xs">
         {/* Top Row: Back & Share */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <button
             type="button"
             onClick={onBack}
@@ -128,6 +140,16 @@ export function EventDetailView({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canManage && onTogglePresence && (
+              <button
+                type="button"
+                onClick={() => setRosterSubId(activeSub ? activeSub.id : null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-900 transition-colors cursor-pointer"
+              >
+                <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                Lista de presença
+              </button>
+            )}
             {canManage && event.status !== EventStatus.Cancelado && onEditEvent && (
               <button
                 type="button"
@@ -201,19 +223,19 @@ export function EventDetailView({
                   {organizer?.avatarUrl ? (
                     <img
                       src={organizer.avatarUrl}
-                      alt={event.organizerName}
+                      alt={organizerDisplayName}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    event.organizerName.charAt(0)
+                    organizerDisplayName.charAt(0)
                   )}
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700">
-                    {event.organizerName}
+                    {organizerDisplayName}
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
-                    {event.organizerRoleTitle}
+                    {organizerDisplayRoleTitle}
                   </div>
                 </div>
               </button>
@@ -327,9 +349,9 @@ export function EventDetailView({
                     return (
                       <div
                         key={sub.id}
-                        className="border border-sky-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-white"
+                        className="border border-sky-200 hover:border-sky-300 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white transition-colors"
                       >
-                        <div className="min-w-0">
+                        <div className="flex-1 min-w-0">
                           <div className="text-xs font-semibold text-sky-700">{sub.eventType}</div>
                           <button
                             type="button"
@@ -338,28 +360,39 @@ export function EventDetailView({
                           >
                             {sub.title}
                           </button>
-                          <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-3 tabular-nums">
+                          <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
                             <span>
                               {formatShortDate(sub.startDate)} · {sub.startTime}
                             </span>
-                            <span>{sub.location}</span>
+                            <span className="truncate max-w-full">{sub.location}</span>
                             <span>
                               vagas: {sub.registeredCount}/{sub.maxSlots}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center flex-nowrap">
+                          {canManage && onTogglePresence && (
+                            <button
+                              type="button"
+                              onClick={() => setRosterSubId(sub.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                              title="Lista de presença do subevento"
+                            >
+                              <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                              Lista de presença
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onSelectSubevent?.(sub.id)}
-                            className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-sky-600 hover:text-sky-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             Mais informações
                           </button>
                           {event.status === EventStatus.Cancelado ||
                           event.status === EventStatus.Finalizado ? (
-                            <span className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
+                            <span className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold whitespace-nowrap shrink-0">
                               {isSubReg ? 'Cadastrado' : 'Inscrições encerradas'}
                             </span>
                           ) : (
@@ -369,10 +402,10 @@ export function EventDetailView({
                                 setSubTargetId(sub.id);
                                 setModal(isSubReg ? 'unregister' : 'register');
                               }}
-                              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150 ${
                                 isSubReg
-                                  ? 'bg-[#BCEFD0] text-emerald-950'
-                                  : 'bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950'
+                                  ? 'bg-[#BCEFD0] hover:bg-[#a6e7bf] text-emerald-950'
+                                  : 'bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-xs text-emerald-950'
                               }`}
                             >
                               {isSubReg ? 'Cadastrado' : 'Inscrever-se'}
@@ -438,11 +471,12 @@ export function EventDetailView({
       {/* Confirmation Modals matching Screenshot 5 */}
       {modal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative border border-slate-100">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setModal(null)}
-              className="absolute top-3.5 right-3.5 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              aria-label="Fechar janela"
             >
               <X className="w-4 h-4" />
             </button>
@@ -453,7 +487,7 @@ export function EventDetailView({
                   Deseja seguir o organizador deste evento?
                 </h3>
                 <p className="text-xs text-slate-500 mt-2">
-                  Você receberá atualizações sempre que {event.organizerName} publicar novos eventos.
+                  Você receberá atualizações sempre que {organizerDisplayName} publicar novos eventos.
                 </p>
                 <div className="mt-5 space-y-2.5">
                   <button
@@ -462,14 +496,14 @@ export function EventDetailView({
                       await onToggleFollow(event.organizerId);
                       setModal(null);
                     }}
-                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-sm cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] text-white font-semibold text-sm cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Não
                   </button>
@@ -492,14 +526,14 @@ export function EventDetailView({
                       await onRegister(event.id, subTargetId);
                       setModal(null);
                     }}
-                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-sm cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-emerald-950 font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] text-white font-semibold text-sm cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Não
                   </button>
@@ -522,7 +556,7 @@ export function EventDetailView({
                       await onUnregister(event.id, subTargetId);
                       setModal(null);
                     }}
-                    className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] text-white font-semibold text-sm cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-sm transition-all duration-150 cursor-pointer"
                   >
                     Remover cadastro
                   </button>
@@ -543,7 +577,7 @@ export function EventDetailView({
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer"
+                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-all duration-150 cursor-pointer"
                   >
                     Voltar
                   </button>
@@ -559,7 +593,7 @@ export function EventDetailView({
                         setActionBusy(false);
                       }
                     }}
-                    className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs cursor-pointer"
+                    className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-xs transition-all duration-150 cursor-pointer"
                   >
                     {actionBusy ? 'Cancelando...' : 'Confirmar cancelamento'}
                   </button>
@@ -580,7 +614,7 @@ export function EventDetailView({
                   <button
                     type="button"
                     onClick={() => setModal(null)}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer"
+                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-all duration-150 cursor-pointer"
                   >
                     Voltar
                   </button>
@@ -597,7 +631,7 @@ export function EventDetailView({
                         setActionBusy(false);
                       }
                     }}
-                    className="flex-1 py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] text-white font-semibold text-xs cursor-pointer"
+                    className="flex-1 py-2 rounded-xl bg-[#FF7A7A] hover:bg-[#f56565] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 text-white font-semibold text-xs transition-all duration-150 cursor-pointer"
                   >
                     {actionBusy ? 'Excluindo...' : 'Excluir evento'}
                   </button>
@@ -606,6 +640,18 @@ export function EventDetailView({
             )}
           </div>
         </div>
+      )}
+
+      {rosterSubId !== undefined && onTogglePresence && (
+        <AttendanceRosterModal
+          event={event}
+          initialSubeventId={rosterSubId}
+          registrations={registrations}
+          allUsers={allUsers}
+          onClose={() => setRosterSubId(undefined)}
+          onTogglePresence={onTogglePresence}
+          onGenerateCode={onGenerateCode}
+        />
       )}
     </div>
   );

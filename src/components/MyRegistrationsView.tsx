@@ -25,12 +25,18 @@ import { formatShortDate } from './EventCard';
 
 const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-function isWithin24hCodeWindow(event: EventItem): boolean {
-  if (event.status === EventStatus.Cancelado || event.status === EventStatus.EmBreve) {
+function isWithin24hCodeWindow(schedule: {
+  startDate: string;
+  endDate?: string;
+  startTime: string;
+  endTime: string;
+  status?: EventStatus;
+}): boolean {
+  if (schedule.status === EventStatus.Cancelado || schedule.status === EventStatus.EmBreve) {
     return false;
   }
-  const endDateStr = (event.endDate || event.startDate || '').trim();
-  const endTimeStr = (event.endTime || '').trim();
+  const endDateStr = (schedule.endDate || schedule.startDate || '').trim();
+  const endTimeStr = (schedule.endTime || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(endDateStr) && /^\d{2}:\d{2}$/.test(endTimeStr)) {
     const endMs = new Date(`${endDateStr}T${endTimeStr}:00-03:00`).getTime();
     if (!Number.isNaN(endMs) && Date.now() > endMs + ATTENDANCE_CODE_WINDOW_MS) {
@@ -83,7 +89,10 @@ export function MyRegistrationsView({
     const title = (sub ? sub.title : event.title).toLowerCase();
     if (query.trim() && !title.includes(query.toLowerCase())) return false;
 
-    const stillOpenForCode = reg.status !== 'presente' && isWithin24hCodeWindow(event);
+    const scheduleTarget = sub
+      ? { ...sub, status: event.status }
+      : event;
+    const stillOpenForCode = reg.status !== 'presente' && isWithin24hCodeWindow(scheduleTarget);
     const isPast =
       reg.status === 'presente' ||
       event.status === EventStatus.Cancelado ||
@@ -142,7 +151,7 @@ export function MyRegistrationsView({
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl 2xl:max-w-7xl mx-auto space-y-6">
       {/* Search Bar (matches reference screenshot) */}
       <div className="relative max-w-2xl">
         <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -313,10 +322,10 @@ export function MyRegistrationsView({
                   {reg.status === 'presente' ? (
                     <>
                       <div className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-sm font-bold text-slate-900">
-                        <span>{reg.checkedInCode || event.eventCode || 'VALID'}</span>
+                        <span>{reg.checkedInCode || sub?.eventCode || event.eventCode || 'VALID'}</span>
                         <Check className="w-4 h-4 text-emerald-600" />
                       </div>
-                      {event.generateCertificate && (
+                      {(sub ? sub.generateCertificate : event.generateCertificate) && (
                         <button
                           type="button"
                           onClick={() =>
@@ -343,11 +352,11 @@ export function MyRegistrationsView({
                         Cadastrado
                       </div>
                     </>
-                  ) : !isWithin24hCodeWindow(event) ? (
+                  ) : !isWithin24hCodeWindow(sub ? { ...sub, status: event.status } : event) ? (
                     <div className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center">
                       Prazo de 24h para validar presença encerrado
                     </div>
-                  ) : event.eventCode ? (
+                  ) : (sub?.eventCode || event.eventCode) ? (
                     <>
                       <div className="flex gap-1.5">
                         <input
@@ -366,7 +375,7 @@ export function MyRegistrationsView({
                           type="button"
                           disabled={submittingId === reg.id}
                           onClick={() => handleValidateCode(reg.id)}
-                          className="px-3 py-1.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer shrink-0"
+                          className="px-3 py-1.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer shrink-0 transition-colors"
                         >
                           Validar
                         </button>
@@ -398,11 +407,12 @@ export function MyRegistrationsView({
 
       {infoModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setInfoModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              aria-label="Fechar instruções"
             >
               <X className="w-4 h-4" />
             </button>
@@ -430,7 +440,10 @@ export function MyRegistrationsView({
                     text: 'Informe o código mostrado para confirmar a presença e liberar o certificado.',
                   },
                 ].map((item) => (
-                  <div key={item.step} className="space-y-2">
+                  <div
+                    key={item.step}
+                    className="space-y-2 rounded-xl p-2 hover:bg-[#F3FCF5] transition-colors"
+                  >
                     <div className="w-6 h-6 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-xs flex items-center justify-center mx-auto">
                       {item.step}
                     </div>

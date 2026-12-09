@@ -63,6 +63,7 @@ export interface SubeventItem {
   institutionalOnly: boolean;
   generateCertificate: boolean;
   workloadHours: number;
+  eventCode?: string | null;
 }
 
 export interface EventItem {

@@ -237,7 +237,7 @@ export function SettingsView({
         : 'Registro institucional';
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl 2xl:max-w-7xl mx-auto">
       <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Left Settings Menu (Screenshot 7) */}
@@ -770,14 +770,14 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={onDeleteAccount}
-                className="flex-1 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 Excluir conta
               </button>
@@ -793,7 +793,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setEmailModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -853,14 +853,14 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => setEmailModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={emailBusy}
-                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                   >
                     {emailBusy ? 'Enviando...' : 'Enviar código'}
                   </button>
@@ -913,14 +913,14 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => setEmailStep('request')}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                   >
                     Voltar
                   </button>
                   <button
                     type="submit"
                     disabled={emailBusy || emailCode.length !== 5}
-                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                   >
                     {emailBusy ? 'Confirmando...' : 'Confirmar e-mail'}
                   </button>
@@ -938,7 +938,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setPassModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1023,14 +1023,14 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => setPassModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={passBusy}
-                  className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                 >
                   {passBusy ? 'Atualizando...' : 'Atualizar senha'}
                 </button>

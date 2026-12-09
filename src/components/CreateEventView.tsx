@@ -50,8 +50,24 @@ function getCampusTodayStr(): string {
   }).format(new Date());
 }
 
+function isValidCalendarDate(dateStr: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateStr || '').trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 2024 || year > 2035) return false;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() + 1 === month &&
+    check.getUTCDate() === day
+  );
+}
+
 function parseCampusDateTimeMs(dateStr: string, timeStr: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test((dateStr || '').trim())) return null;
+  if (!isValidCalendarDate(dateStr)) return null;
   if (!/^\d{2}:\d{2}$/.test((timeStr || '').trim())) return null;
   const ms = new Date(`${dateStr.trim()}T${timeStr.trim()}:00-03:00`).getTime();
   return Number.isNaN(ms) ? null : ms;
@@ -75,6 +91,18 @@ function computeWorkloadAndValidate(
 ): { hours: number; error: string | null } {
   const sDate = (startDate || '').trim();
   const eDate = (endDate || startDate || '').trim();
+  if (sDate && !isValidCalendarDate(sDate)) {
+    return {
+      hours: 0,
+      error: 'Informe uma data inicial válida (ano entre 2024 e 2035).',
+    };
+  }
+  if (eDate && !isValidCalendarDate(eDate)) {
+    return {
+      hours: 0,
+      error: 'Informe uma data final válida (ano entre 2024 e 2035).',
+    };
+  }
   if (sDate && eDate && eDate < sDate) {
     return {
       hours: 0,
@@ -172,6 +200,10 @@ export function CreateEventView({
   const [subType, setSubType] = useState<EventType>(EventType.Oficina);
   const [subInstOnly, setSubInstOnly] = useState(false);
   const [subCert, setSubCert] = useState(true);
+  const [originalSubSchedule, setOriginalSubSchedule] = useState<{
+    startDate: string;
+    startTime: string;
+  } | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -190,12 +222,17 @@ export function CreateEventView({
     endTime,
     startScheduleChanged
   );
+  const subStartChanged =
+    !editingSubId ||
+    !originalSubSchedule ||
+    (subStartDate || startDate) !== originalSubSchedule.startDate ||
+    subStartTime !== originalSubSchedule.startTime;
   const subTimeStatus = computeWorkloadAndValidate(
     subStartDate || startDate,
     subEndDate || subStartDate || startDate,
     subStartTime,
     subEndTime,
-    !editingEvent
+    subStartChanged
   );
 
   function syncWorkloadFromSchedule(
@@ -236,12 +273,13 @@ export function CreateEventView({
 
   function resetSubForm() {
     setEditingSubId(null);
+    setOriginalSubSchedule(null);
     setSubTitle('');
     setSubDesc('');
     setSubBanner(PRESET_BANNERS[3].url);
     setSubLocation('');
     setSubStartDate(startDate);
-    setSubEndDate(endDate);
+    setSubEndDate(endDate || startDate);
     setSubStartTime('14:00');
     setSubEndTime('17:00');
     setSubSlots('30');
@@ -262,6 +300,10 @@ export function CreateEventView({
     }
     setSubError(null);
 
+    const existingSub = editingSubId
+      ? subevents.find((s) => s.id === editingSubId)
+      : undefined;
+
     const item: SubeventItem = {
       id: editingSubId || `sub-${Date.now()}`,
       title: subTitle.trim(),
@@ -273,11 +315,12 @@ export function CreateEventView({
       startTime: subStartTime || '14:00',
       endTime: subEndTime || '17:00',
       maxSlots: Number(subSlots) || 30,
-      registeredCount: 0,
+      registeredCount: existingSub?.registeredCount ?? 0,
       eventType: subType,
       institutionalOnly: subInstOnly,
       generateCertificate: subCert,
       workloadHours: subTimeStatus.hours,
+      eventCode: existingSub?.eventCode ?? null,
     };
 
     if (editingSubId) {
@@ -325,7 +368,7 @@ export function CreateEventView({
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl 2xl:max-w-6xl mx-auto">
       <form
         onSubmit={handleSubmit}
         className="bg-white border border-[#B7ECC6] rounded-3xl p-6 sm:p-8 space-y-8 shadow-xs"
@@ -614,6 +657,10 @@ export function CreateEventView({
                   type="button"
                   onClick={() => {
                     setEditingSubId(sub.id);
+                    setOriginalSubSchedule({
+                      startDate: sub.startDate,
+                      startTime: sub.startTime,
+                    });
                     setSubTitle(sub.title);
                     setSubDesc(sub.description);
                     setSubBanner(sub.bannerUrl);
@@ -766,8 +813,13 @@ export function CreateEventView({
                   </label>
                   <input
                     type="date"
+                    min={editingSubId ? undefined : campusTodayStr}
                     value={subStartDate}
-                    onChange={(e) => setSubStartDate(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSubStartDate(val);
+                      setSubEndDate(val);
+                    }}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs"
                   />
                 </div>

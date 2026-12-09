@@ -79,6 +79,7 @@ export default function App() {
     initialParsedRoute.route.selectedSubeventId
   );
   const [returnAfterDetail, setReturnAfterDetail] = useState<AppSection>('home');
+  const [returnAfterProfile, setReturnAfterProfile] = useState<RouteState | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(
     initialParsedRoute.route.profileUserId
@@ -383,6 +384,7 @@ export default function App() {
     setSelectedEventId(null);
     setSelectedSubeventId(null);
     setProfileUserId(null);
+    setReturnAfterProfile(null);
     if (window.location.pathname !== '/login') {
       window.history.replaceState(null, '', '/login');
     }
@@ -407,7 +409,26 @@ export default function App() {
     return false;
   }
 
+  function openProfileWithReturn(targetProfileId: string) {
+    if (section !== 'profile') {
+      setReturnAfterProfile({
+        section,
+        categoryFilter,
+        selectedEventId,
+        selectedSubeventId,
+        profileUserId,
+        settingsTab,
+      });
+    }
+    applyRouteState({
+      ...DEFAULT_ROUTE_STATE,
+      section: 'profile',
+      profileUserId: targetProfileId,
+    });
+  }
+
   function handleNavigate(nextSection: AppSection, category: EventType | 'all' = 'all') {
+    setReturnAfterProfile(null);
     applyRouteState({
       ...DEFAULT_ROUTE_STATE,
       section: nextSection,
@@ -572,15 +593,17 @@ export default function App() {
     }
   }
 
-  async function handleGenerateCode(eventId: string) {
+  async function handleGenerateCode(eventId: string, subeventId?: string) {
     if (!user || !authToken) return;
     const res = await apiFetch(`/api/events/${eventId}/generate-code`, {
       method: 'POST',
-      headers: buildAuthHeaders(),
+      headers: buildAuthHeaders(undefined, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ subeventId }),
     });
     if (res.ok) {
       const data = await res.json();
-      showToast(`Código de presença gerado: ${data.event.eventCode}`);
+      const generatedCode = data.generatedCode || data.event?.eventCode;
+      showToast(`Código de presença gerado: ${generatedCode}`);
       await loadBootstrap();
     } else {
       const d = await res.json().catch(() => ({}));
@@ -793,20 +816,8 @@ export default function App() {
         onNavigate={handleNavigate}
         onSearchChange={setSearchQuery}
         onMarkNotificationsRead={handleMarkNotificationsRead}
-        onOpenOwnProfile={() => {
-          applyRouteState({
-            ...DEFAULT_ROUTE_STATE,
-            section: 'profile',
-            profileUserId: user.id,
-          });
-        }}
-        onOpenUserProfile={(uid) => {
-          applyRouteState({
-            ...DEFAULT_ROUTE_STATE,
-            section: 'profile',
-            profileUserId: uid,
-          });
-        }}
+        onOpenOwnProfile={() => openProfileWithReturn(user.id)}
+        onOpenUserProfile={(uid) => openProfileWithReturn(uid)}
         onOpenEventDetail={(id) => {
           setReturnAfterDetail(section === 'event-detail' ? returnAfterDetail : section);
           applyRouteState({
@@ -889,13 +900,7 @@ export default function App() {
             }}
             onCancelEvent={handleCancelEvent}
             onDeleteEventPermanently={handleDeleteEventPermanently}
-            onOpenUserProfile={(uid) => {
-              applyRouteState({
-                ...DEFAULT_ROUTE_STATE,
-                section: 'profile',
-                profileUserId: uid,
-              });
-            }}
+            onOpenUserProfile={(uid) => openProfileWithReturn(uid)}
           />
         )}
 
@@ -925,12 +930,14 @@ export default function App() {
             selectedSubeventId={selectedSubeventId}
             currentUser={user}
             organizer={allUsers.find((u) => u.id === selectedEvent.organizerId)}
+            allUsers={allUsers}
             registrations={registrations}
             onBack={() => {
               applyRouteState({
                 ...DEFAULT_ROUTE_STATE,
                 section: returnAfterDetail,
                 categoryFilter: returnAfterDetail === 'category' ? categoryFilter : 'all',
+                profileUserId: returnAfterDetail === 'profile' ? profileUserId : null,
               });
             }}
             onSelectSubevent={(subId) => {
@@ -944,13 +951,7 @@ export default function App() {
             onRegister={handleRegisterEvent}
             onUnregister={handleUnregisterEvent}
             onToggleFollow={handleToggleFollow}
-            onOpenOrganizerProfile={(orgId) => {
-              applyRouteState({
-                ...DEFAULT_ROUTE_STATE,
-                section: 'profile',
-                profileUserId: orgId,
-              });
-            }}
+            onOpenOrganizerProfile={(orgId) => openProfileWithReturn(orgId)}
             onEditEvent={(evt) => {
               setReturnAfterEdit('event-detail');
               applyRouteState(
@@ -964,6 +965,8 @@ export default function App() {
             }}
             onCancelEvent={handleCancelEvent}
             onDeleteEvent={handleDeleteEventPermanently}
+            onTogglePresence={handleTogglePresence}
+            onGenerateCode={handleGenerateCode}
           />
         )}
 
@@ -1047,7 +1050,11 @@ export default function App() {
             currentUser={user}
             allUsers={allUsers}
             events={events}
-            onBack={() => applyRouteState({ ...DEFAULT_ROUTE_STATE })}
+            onBack={() => {
+              const target = returnAfterProfile || { ...DEFAULT_ROUTE_STATE };
+              setReturnAfterProfile(null);
+              applyRouteState(target);
+            }}
             onEditProfile={() => {
               applyRouteState({
                 ...DEFAULT_ROUTE_STATE,
@@ -1123,7 +1130,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAnnounceEvent(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1147,14 +1154,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAnnounceEvent(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={announceSubmitting || !announceMessage.trim()}
-                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] disabled:opacity-60 text-emerald-950 text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {announceSubmitting ? 'Enviando...' : 'Enviar aviso'}
               </button>
@@ -1170,7 +1177,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCancelEventTarget(null)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1186,7 +1193,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setCancelEventTarget(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>
@@ -1202,7 +1209,7 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {deleteSubmitting ? 'Cancelando...' : 'Confirmar cancelamento'}
               </button>
@@ -1218,7 +1225,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDeleteEventTarget(null)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1243,7 +1250,7 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-xs font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#FF7A7A] hover:bg-[#f46464] text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
                 {deleteSubmitting ? 'Excluindo...' : 'Excluir permanentemente'}
               </button>
@@ -1259,14 +1266,14 @@ export default function App() {
                     setDeleteSubmitting(false);
                   }
                 }}
-                className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer"
+                className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Apenas cancelar evento
               </button>
               <button
                 type="button"
                 onClick={() => setDeleteEventTarget(null)}
-                className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:shadow-sm cursor-pointer"
               >
                 Voltar
               </button>

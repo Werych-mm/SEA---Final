@@ -243,7 +243,7 @@ export function CertificateModal({ certificate, onClose }: CertificateModalProps
             <button
               type="button"
               onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 font-semibold text-xs transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               Baixar PNG
@@ -251,7 +251,7 @@ export function CertificateModal({ certificate, onClose }: CertificateModalProps
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               Imprimir / Salvar PDF
@@ -259,7 +259,7 @@ export function CertificateModal({ certificate, onClose }: CertificateModalProps
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 cursor-pointer"
+              className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-700 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar certificado"
             >
               <X className="w-5 h-5" />

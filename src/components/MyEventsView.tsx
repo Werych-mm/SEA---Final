@@ -18,18 +18,11 @@ import {
   HelpCircle,
   Maximize2,
   BellPlus,
-  Printer,
   Ban,
 } from 'lucide-react';
-import { EventItem, EventStatus, Registration, UserAccount, UserRole } from '../types';
+import { EventItem, EventStatus, Registration, UserAccount } from '../types';
 import { formatShortDate } from './EventCard';
-import { IfceCampusLogo, SeaLogo } from './BrandLogo';
-
-function formatDocumentDate(dateStr: string): string {
-  const parts = dateStr.split('-');
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  return dateStr;
-}
+import { AttendanceRosterModal } from './AttendanceRosterModal';
 
 const ATTENDANCE_CODE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -48,21 +41,6 @@ function canUseAttendanceCodeNow(evt: EventItem): boolean {
   return true;
 }
 
-function formatProfileLabel(role?: UserRole): string {
-  switch (role) {
-    case UserRole.Admin:
-      return 'Admin';
-    case UserRole.Docente:
-      return 'Docente';
-    case UserRole.Estudante:
-      return 'Estudante';
-    case UserRole.Externo:
-      return 'Externo';
-    default:
-      return '';
-  }
-}
-
 interface MyEventsViewProps {
   user: UserAccount;
   events: EventItem[];
@@ -73,7 +51,7 @@ interface MyEventsViewProps {
   onCancelEvent: (eventId: string) => Promise<void>;
   onDeleteEventPermanently: (eventId: string) => Promise<void>;
   onSendAnnouncement: (event: EventItem) => void;
-  onGenerateCode: (eventId: string) => Promise<void>;
+  onGenerateCode: (eventId: string, subeventId?: string) => Promise<void>;
   onTogglePresence: (registrationId: string) => Promise<void>;
 }
 
@@ -92,8 +70,10 @@ export function MyEventsView({
 }: MyEventsViewProps) {
   const [tab, setTab] = useState<'ongoing' | 'finished'>('ongoing');
   const [query, setQuery] = useState('');
-  const [rosterEventId, setRosterEventId] = useState<string | null>(null);
-  const [rosterNotes, setRosterNotes] = useState('');
+  const [rosterTarget, setRosterTarget] = useState<{
+    eventId: string;
+    subeventId: string | null;
+  } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [maximizedCode, setMaximizedCode] = useState<string | null>(null);
@@ -112,14 +92,9 @@ export function MyEventsView({
     return tab === 'finished' ? isFinished : !isFinished;
   });
 
-  const rosterEvent = rosterEventId
-    ? createdEvents.find((e) => e.id === rosterEventId)
+  const rosterEvent = rosterTarget
+    ? createdEvents.find((e) => e.id === rosterTarget.eventId)
     : null;
-  const rosterRegs = rosterEvent
-    ? registrations.filter(
-        (r) => r.eventId === rosterEvent.id && r.status !== 'cancelado' && !r.subeventId
-      )
-    : [];
 
   function handleCopyCode(eventId: string, code: string) {
     navigator.clipboard?.writeText(code).catch(() => {});
@@ -128,7 +103,7 @@ export function MyEventsView({
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl 2xl:max-w-7xl mx-auto space-y-6">
       {/* Search Bar */}
       <div className="relative max-w-2xl">
         <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -193,8 +168,9 @@ export function MyEventsView({
             return (
               <div
                 key={evt.id}
-                className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row gap-4 items-stretch shadow-xs"
+                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs"
               >
+                <div className="flex flex-col lg:flex-row gap-4 items-stretch">
                 {/* Left Poster + Details */}
                 <div className="flex-1 flex gap-4 min-w-0">
                   <div className="relative w-24 h-28 rounded-xl overflow-hidden bg-slate-100 shrink-0">
@@ -398,219 +374,89 @@ export function MyEventsView({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setRosterNotes('');
-                      setRosterEventId(evt.id);
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                    onClick={() =>
+                      setRosterTarget({ eventId: evt.id, subeventId: null })
+                    }
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-sky-300 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                   >
                     <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
                     Lista de participantes
                   </button>
                 </div>
+                </div>
+
+                {evt.subevents.length > 0 && (
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Listas de presença dos subeventos ({evt.subevents.length})
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {evt.subevents.map((sub) => {
+                        const subRegsCount = registrations.filter(
+                          (r) =>
+                            r.eventId === evt.id &&
+                            r.subeventId === sub.id &&
+                            r.status !== 'cancelado'
+                        ).length;
+                        return (
+                          <div
+                            key={sub.id}
+                            className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-sky-100 bg-sky-50/40 hover:bg-sky-50/80 transition-colors"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-slate-900 truncate">
+                                {sub.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500 tabular-nums">
+                                {formatShortDate(sub.startDate)} · {sub.startTime} ·{' '}
+                                {subRegsCount}/{sub.maxSlots} inscritos
+                                {sub.eventCode ? ` · Código: ${sub.eventCode}` : ''}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRosterTarget({ eventId: evt.id, subeventId: sub.id })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white hover:bg-sky-100 text-[11px] font-semibold text-sky-800 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                            >
+                              <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                              Lista de presença
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Registro de Presença Modal (Designer PDF Template) */}
-      {rosterEvent && (() => {
-        const totalRows = Math.max(18, rosterRegs.length);
-        const dateLabel =
-          rosterEvent.endDate && rosterEvent.endDate !== rosterEvent.startDate
-            ? `${formatDocumentDate(rosterEvent.startDate)} a ${formatDocumentDate(rosterEvent.endDate)}`
-            : formatDocumentDate(rosterEvent.startDate);
-        const timeLabel = `${rosterEvent.startTime} - ${rosterEvent.endTime}`;
-
-        return (
-          <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-            <div className="bg-slate-100 rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
-              {/* Top Modal Toolbar */}
-              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
-                    Registro de Presença
-                  </h3>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#E3F2E8] text-emerald-950 text-[11px] font-semibold tabular-nums">
-                    {rosterRegs.length} {rosterRegs.length === 1 ? 'inscrito' : 'inscritos'}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#67E38C] hover:bg-[#4ED878] text-emerald-950 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    Imprimir / Salvar PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRosterEventId(null)}
-                    aria-label="Fechar registro de presença"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Scrollable Printable Document Sheet */}
-              <div className="overflow-y-auto p-3 sm:p-6 flex-1">
-                <div
-                  id="printable-attendance"
-                  className="bg-white mx-auto max-w-[820px] px-6 py-7 sm:px-10 sm:py-9 shadow-sm border border-slate-200 print:border-0 print:px-8 print:py-6"
-                >
-                  {/* Document Header: IFCE Logo | REGISTRO DE PRESENÇA | SEA IFCE */}
-                  <div className="flex items-center justify-between gap-4 pb-3 border-b-[1.5px] border-slate-600">
-                    <div className="shrink-0">
-                      <IfceCampusLogo compact />
-                    </div>
-                    <h4 className="font-display font-extrabold text-sm sm:text-base tracking-wide text-slate-900 uppercase text-center">
-                      REGISTRO DE PRESENÇA
-                    </h4>
-                    <div className="shrink-0 flex justify-end">
-                      <SeaLogo size="sm" showSubtitle />
-                    </div>
-                  </div>
-
-                  {/* Event Metadata Table */}
-                  <table className="w-full border-collapse mt-5 text-[11px] text-slate-900">
-                    <tbody>
-                      {[
-                        { label: 'EVENTO', value: rosterEvent.title },
-                        { label: 'DATA', value: dateLabel },
-                        { label: 'HORÁRIO', value: timeLabel },
-                        { label: 'LOCAL', value: rosterEvent.location },
-                        { label: 'ORGANIZADOR', value: rosterEvent.organizerName },
-                      ].map((row) => (
-                        <tr key={row.label}>
-                          <th
-                            scope="row"
-                            className="w-[21%] bg-[#E0EFE6] border border-[#C6D9CD] px-2.5 py-1.5 text-left font-extrabold tracking-wide uppercase text-slate-900"
-                          >
-                            {row.label}
-                          </th>
-                          <td className="bg-[#F6FBF8] border border-[#C6D9CD] px-3 py-1.5 font-medium text-slate-900">
-                            {row.value}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  {/* Attendance Roster Table */}
-                  <table className="w-full border-collapse mt-4 text-[11px] text-slate-900">
-                    <thead>
-                      <tr className="bg-[#E0EFE6]">
-                        <th className="w-9 border border-[#C6D9CD] px-1.5 py-1.5 text-center font-extrabold uppercase">
-                          Nº
-                        </th>
-                        <th className="w-[29%] border border-[#C6D9CD] px-2 py-1.5 text-center font-extrabold uppercase">
-                          NOME COMPLETO
-                        </th>
-                        <th className="w-[25%] border border-[#C6D9CD] px-2 py-1.5 text-center font-extrabold uppercase">
-                          MATRÍCULA/EMAIL
-                        </th>
-                        <th className="w-[12%] border border-[#C6D9CD] px-1.5 py-1.5 text-center font-extrabold uppercase">
-                          PERFIL
-                        </th>
-                        <th className="w-[17%] border border-[#C6D9CD] px-2 py-1.5 text-center font-extrabold uppercase">
-                          TURMA/CARGO
-                        </th>
-                        <th className="w-[14%] border border-[#C6D9CD] px-1.5 py-1.5 text-center font-extrabold uppercase">
-                          PRESENÇA
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Array.from({ length: totalRows }, (_, idx) => {
-                        const reg = rosterRegs[idx];
-                        const person = reg
-                          ? allUsers.find((u) => u.id === reg.userId)
-                          : undefined;
-                        const isPresent = reg?.status === 'presente';
-                        const rowBg = idx % 2 === 1 ? 'bg-[#F6FBF8]' : 'bg-white';
-
-                        return (
-                          <tr key={reg ? reg.id : `empty-row-${idx}`} className={rowBg}>
-                            <td className="border border-[#C6D9CD] px-1.5 py-1 text-center tabular-nums text-slate-700 h-6">
-                              {idx + 1}
-                            </td>
-                            <td className="border border-[#C6D9CD] px-2 py-1 font-medium text-slate-900 break-words">
-                              {person?.name ?? ''}
-                            </td>
-                            <td className="border border-[#C6D9CD] px-2 py-1 text-slate-700 break-all tabular-nums">
-                              {person ? person.matriculaOrCpf || person.email : ''}
-                            </td>
-                            <td className="border border-[#C6D9CD] px-1.5 py-1 text-center text-slate-700">
-                              {person ? formatProfileLabel(person.role) : ''}
-                            </td>
-                            <td className="border border-[#C6D9CD] px-2 py-1 text-slate-700 break-words">
-                              {person?.roleTitle ?? ''}
-                            </td>
-                            <td className="border border-[#C6D9CD] px-1.5 py-0.5 text-center">
-                              {reg ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onTogglePresence(reg.id)}
-                                  title="Alternar presença"
-                                  className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer print:bg-transparent print:px-0 ${
-                                    isPresent
-                                      ? 'bg-[#C1F4CC] text-emerald-950 print:text-slate-900'
-                                      : 'bg-slate-100 hover:bg-emerald-100 text-slate-600 print:text-transparent'
-                                  }`}
-                                >
-                                  {isPresent ? 'Presente ✓' : 'Marcar'}
-                                </button>
-                              ) : null}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-
-                  {/* Observations & Organizer Signature */}
-                  <div className="mt-7 space-y-5 text-[11px] font-bold text-slate-900">
-                    <div className="flex items-end gap-2">
-                      <span className="shrink-0">Observações:</span>
-                      <input
-                        type="text"
-                        value={rosterNotes}
-                        onChange={(e) => setRosterNotes(e.target.value)}
-                        aria-label="Observações da lista de presença"
-                        className="flex-1 border-b border-slate-700 bg-transparent px-1 pb-0.5 text-[11px] font-normal text-slate-800 focus:outline-none focus:border-emerald-600"
-                      />
-                    </div>
-
-                    <div className="flex items-end gap-2">
-                      <span className="shrink-0">Assinatura do organizador:</span>
-                      <div className="w-64 sm:w-80 border-b border-slate-700 h-4" />
-                    </div>
-                  </div>
-
-                  {/* Document Footer */}
-                  <div className="mt-10 pt-2 text-center text-[10px] text-slate-500">
-                    SEA • Sistema de Eventos Acadêmicos | IFCE
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Registro de Presença Modal (Event & Subevents) */}
+      {rosterEvent && rosterTarget && (
+        <AttendanceRosterModal
+          event={rosterEvent}
+          initialSubeventId={rosterTarget.subeventId}
+          registrations={registrations}
+          allUsers={allUsers}
+          onClose={() => setRosterTarget(null)}
+          onTogglePresence={onTogglePresence}
+          onGenerateCode={onGenerateCode}
+        />
+      )}
 
       {/* "infor. codigo de presença" Modal (matches Screenshot 202053) */}
       {infoModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100 hover:border-slate-200 transition-all">
             <button
               type="button"
               onClick={() => setInfoModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              aria-label="Fechar instruções"
             >
               <X className="w-4 h-4" />
             </button>
@@ -638,7 +484,10 @@ export function MyEventsView({
                     text: 'Os participantes devem adicionar o código mostrado e confirmar a presença.',
                   },
                 ].map((item) => (
-                  <div key={item.step} className="space-y-2">
+                  <div
+                    key={item.step}
+                    className="space-y-2 rounded-xl p-2 hover:bg-[#F3FCF5] transition-colors"
+                  >
                     <div className="w-6 h-6 rounded-full bg-[#C1F4CC] text-emerald-950 font-bold text-xs flex items-center justify-center mx-auto">
                       {item.step}
                     </div>
@@ -654,16 +503,16 @@ export function MyEventsView({
       {/* "Maximizar código" Modal (matches Screenshot 202053) */}
       {maximizedCode && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center relative border border-slate-200">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center relative border border-slate-200 hover:border-emerald-200 transition-all">
             <button
               type="button"
               onClick={() => setMaximizedCode(null)}
-              className="absolute top-4 left-4 p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+              className="absolute top-4 left-4 p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
               aria-label="Fechar código ampliado"
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="border border-slate-200 rounded-2xl py-8 px-6 mt-2 bg-slate-50/50">
+            <div className="border border-slate-200 hover:border-emerald-300 hover:bg-[#EEFBF2]/70 rounded-2xl py-8 px-6 mt-2 bg-slate-50/50 transition-colors">
               <div className="font-mono font-extrabold text-4xl sm:text-5xl tracking-[0.28em] text-slate-900 pl-2">
                 {maximizedCode}
               </div>
@@ -678,11 +527,12 @@ export function MyEventsView({
       {/* Confirmation Modal for Cancelling or Deleting Event */}
       {confirmEventAction && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 relative">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 hover:border-slate-200 transition-all relative">
             <button
               type="button"
               onClick={() => setConfirmEventAction(null)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
+              aria-label="Fechar confirmação"
             >
               <X className="w-4 h-4" />
             </button>
@@ -713,7 +563,7 @@ export function MyEventsView({
               <button
                 type="button"
                 onClick={() => setConfirmEventAction(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 cursor-pointer"
               >
                 Voltar
               </button>
@@ -733,7 +583,7 @@ export function MyEventsView({
                     setConfirmBusy(false);
                   }
                 }}
-                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-semibold cursor-pointer ${
+                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-semibold transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
                   confirmEventAction.kind === 'cancel'
                     ? 'bg-amber-500 hover:bg-amber-600'
                     : 'bg-[#FF7A7A] hover:bg-[#f46464]'

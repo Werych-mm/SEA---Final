@@ -112,7 +112,7 @@ export function ProfileView({
         : 'Instituição / Ocupação';
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl 2xl:max-w-7xl mx-auto">
       <div className="bg-white border border-[#B7ECC6] rounded-3xl p-6 sm:p-8 shadow-xs">
         {showAllEvents ? (
           /* Expanded 3-Column Organizer Events Grid (matches Screenshot 202242 right) */
@@ -450,7 +450,7 @@ export function ProfileView({
               type="button"
               onClick={() => setFollowersModalOpen(false)}
               aria-label="Fechar lista de seguidores"
-              className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 hover:scale-105 transition-all duration-150 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -472,7 +472,7 @@ export function ProfileView({
                   return (
                     <div
                       key={fid}
-                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70"
+                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-[#EBF9EF]/70 hover:border-[#8CE8A4] transition-all duration-150"
                     >
                       <div className="w-9 h-9 rounded-full bg-[#EBF9EF] border border-[#8CE8A4] overflow-hidden flex items-center justify-center text-xs font-bold text-emerald-800 shrink-0">
                         {follower.avatarUrl ? (
