@@ -242,7 +242,7 @@ export function AdminManagementView({
     if (role === UserRole.Docente) {
       return (
         <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-[#DDF2FD] text-sky-900 whitespace-nowrap">
-          Docente
+          Servidor
         </span>
       );
     }
@@ -352,7 +352,7 @@ export function AdminManagementView({
           {tab === 'users' ? (
             <>
               <option value={UserRole.Estudante}>Estudante</option>
-              <option value={UserRole.Docente}>Docente</option>
+              <option value={UserRole.Docente}>Servidor</option>
               <option value={UserRole.Externo}>Externo</option>
               <option value={UserRole.Admin}>Admin</option>
             </>
@@ -816,7 +816,7 @@ export function AdminManagementView({
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base bg-white"
                   >
                     <option value={UserRole.Estudante}>Estudante</option>
-                    <option value={UserRole.Docente}>Docente</option>
+                    <option value={UserRole.Docente}>Servidor</option>
                     <option value={UserRole.Externo}>Externo</option>
                     <option value={UserRole.Admin}>Admin</option>
                   </select>
@@ -845,6 +845,17 @@ export function AdminManagementView({
                   <span>Suspender / bloquear acesso desta conta</span>
                 </label>
               )}
+
+              {(editingUser.role === UserRole.Docente || editingUser.role === UserRole.Admin) &&
+                editRole !== UserRole.Docente &&
+                editRole !== UserRole.Admin && (
+                  <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm text-amber-800 leading-relaxed">
+                    Ao alterar este perfil para{' '}
+                    <strong>{editRole === UserRole.Estudante ? 'Estudante' : 'Externo'}</strong>,
+                    os eventos criados por este usuário serão removidos do sistema, mantendo suas
+                    inscrições em outros eventos.
+                  </div>
+                )}
             </div>
 
             <div className="flex justify-end gap-3 pt-2">

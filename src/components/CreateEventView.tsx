@@ -118,10 +118,12 @@ function computeWorkloadAndValidate(
       error: 'Informe horários válidos de início e término.',
     };
   }
-  if (endMins <= startMins) {
+  const isSameDay = !sDate || !eDate || sDate === eDate;
+  if (isSameDay && endMins <= startMins) {
     return {
       hours: 0,
-      error: 'A hora final deve ser posterior à hora inicial.',
+      error:
+        'Quando o evento inicia e termina no mesmo dia, a hora final deve ser posterior à hora inicial.',
     };
   }
 
@@ -150,7 +152,18 @@ function computeWorkloadAndValidate(
     }
   }
 
-  const totalHours = Math.max(0.5, Math.round(((endMins - startMins) * days / 60) * 10) / 10);
+  let totalHours: number;
+  if (endMins > startMins) {
+    totalHours = Math.max(0.5, Math.round((((endMins - startMins) * days) / 60) * 10) / 10);
+  } else {
+    const startMs = sDate ? parseCampusDateTimeMs(sDate, startTime) : null;
+    const endMs = eDate ? parseCampusDateTimeMs(eDate, endTime) : null;
+    const elapsedHours =
+      startMs !== null && endMs !== null && endMs > startMs
+        ? (endMs - startMs) / (1000 * 60 * 60)
+        : (24 * 60 - startMins + endMins) / 60;
+    totalHours = Math.max(0.5, Math.round(elapsedHours * 10) / 10);
+  }
   return { hours: totalHours, error: null };
 }
 
@@ -615,7 +628,7 @@ export function CreateEventView({
                   onChange={(e) => setInstitutionalOnly(e.target.checked)}
                   className="mt-0.5 w-4 h-4 rounded border-sky-400 text-sky-600 focus:ring-sky-200"
                 />
-                <span>Permitir que apenas docentes e estudantes se cadastrem no evento</span>
+                <span>Permitir que apenas servidores e estudantes se cadastrem no evento</span>
               </label>
 
               <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -794,7 +807,7 @@ export function CreateEventView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-6 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Local
@@ -809,7 +822,7 @@ export function CreateEventView({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Data
+                    Data inicial
                   </label>
                   <input
                     type="date"
@@ -818,8 +831,22 @@ export function CreateEventView({
                     onChange={(e) => {
                       const val = e.target.value;
                       setSubStartDate(val);
-                      setSubEndDate(val);
+                      if (!subEndDate || subEndDate < val) {
+                        setSubEndDate(val);
+                      }
                     }}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Data final
+                  </label>
+                  <input
+                    type="date"
+                    min={subStartDate || (editingSubId ? undefined : campusTodayStr)}
+                    value={subEndDate}
+                    onChange={(e) => setSubEndDate(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs"
                   />
                 </div>
@@ -888,7 +915,7 @@ export function CreateEventView({
                       checked={subInstOnly}
                       onChange={(e) => setSubInstOnly(e.target.checked)}
                     />
-                    <span>Apenas alunos e docentes</span>
+                    <span>Apenas alunos e servidores</span>
                   </label>
                   <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                     <input

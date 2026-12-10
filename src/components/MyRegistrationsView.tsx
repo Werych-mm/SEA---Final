@@ -156,7 +156,7 @@ export function MyRegistrationsView({
   ) {
     const roleLabel =
       user.role === UserRole.Docente
-        ? 'Docente'
+        ? 'Servidor'
         : user.role === UserRole.Estudante
           ? 'Estudante'
           : 'Participante';

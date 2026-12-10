@@ -40,7 +40,7 @@ function formatProfileLabel(role?: UserRole): string {
     case UserRole.Admin:
       return 'Admin';
     case UserRole.Docente:
-      return 'Docente';
+      return 'Servidor';
     case UserRole.Estudante:
       return 'Estudante';
     case UserRole.Externo:

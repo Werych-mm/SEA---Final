@@ -728,16 +728,29 @@ export default function App() {
   ) {
     if (!user || !authToken) return;
     const uid = targetUserId || user.id;
+    abortPendingBootstraps();
     const res = await apiFetch(`/api/users/${uid}`, {
       method: 'PUT',
       headers: buildAuthHeaders(undefined, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(updates),
     });
+    const d = await res.json().catch(() => ({}));
     if (res.ok) {
-      showToast(targetUserId ? 'Usuário atualizado com sucesso!' : 'Dados atualizados com sucesso!');
+      const removedCount = Number(d.removedEventsCount) || 0;
+      if (removedCount > 0) {
+        setEvents((prev) => prev.filter((evt) => evt.organizerId !== uid));
+      }
+      showToast(
+        removedCount > 0
+          ? `Usuário atualizado e ${removedCount} ${
+              removedCount === 1 ? 'evento criado removido' : 'eventos criados removidos'
+            } do sistema.`
+          : targetUserId
+            ? 'Usuário atualizado com sucesso!'
+            : 'Dados atualizados com sucesso!'
+      );
       await loadBootstrap();
     } else {
-      const d = await res.json().catch(() => ({}));
       if (!handleSessionError(res.status, d.error)) {
         showToast(d.error || 'Não foi possível salvar as alterações.', 'err');
       }

@@ -102,6 +102,21 @@ function syncOrganizerMetadata(db: DatabaseSchema): boolean {
   return changed;
 }
 
+function pruneNonCreatorEvents(db: DatabaseSchema): number {
+  const userById = new Map(db.users.map((u) => [u.id, u]));
+  const removedEventIds = new Set<string>();
+  for (const evt of db.events) {
+    const org = userById.get(evt.organizerId);
+    if (org && org.role !== UserRole.Docente && org.role !== UserRole.Admin) {
+      removedEventIds.add(evt.id);
+    }
+  }
+  if (removedEventIds.size === 0) return 0;
+  db.events = db.events.filter((evt) => !removedEventIds.has(evt.id));
+  db.registrations = db.registrations.filter((reg) => !removedEventIds.has(reg.eventId));
+  return removedEventIds.size;
+}
+
 export function createBackendApp(): express.Express {
   const app = express();
   app.use(corsMiddleware);
@@ -122,10 +137,12 @@ export function createBackendApp(): express.Express {
       let db = await dbStorage.read();
       const statusesDirty = syncEventStatuses(db);
       const organizersDirty = syncOrganizerMetadata(db);
-      if (statusesDirty || organizersDirty) {
+      const prunedCount = pruneNonCreatorEvents(db);
+      if (statusesDirty || organizersDirty || prunedCount > 0) {
         const synced = await dbStorage.transact((fresh) => {
           syncEventStatuses(fresh);
           syncOrganizerMetadata(fresh);
+          pruneNonCreatorEvents(fresh);
           return fresh;
         });
         db = synced.result;
@@ -214,8 +231,16 @@ export function createBackendApp(): express.Express {
         (user.role === UserRole.Admin && expectedRole === UserRole.Docente);
 
       if (!roleMatches) {
+        const roleDisplay =
+          user.role === UserRole.Docente
+            ? 'Servidor'
+            : user.role === UserRole.Estudante
+              ? 'Estudante'
+              : user.role === UserRole.Admin
+                ? 'Admin'
+                : 'Participante externo';
         res.status(403).json({
-          error: `Esta conta pertence ao perfil "${user.role}". Selecione o perfil correspondente ou entre com outro e-mail.`,
+          error: `Esta conta pertence ao perfil "${roleDisplay}". Selecione o perfil correspondente ou entre com outro e-mail.`,
         });
         return;
       }
@@ -292,7 +317,7 @@ export function createBackendApp(): express.Express {
         roleTitle:
           (roleTitle || '').trim() ||
           (role === UserRole.Docente
-            ? 'Docente — IFCE Campus Cedro'
+            ? 'Servidor — IFCE Campus Cedro'
             : role === UserRole.Estudante
               ? 'Estudante — IFCE Campus Cedro'
               : 'Participante externo'),
@@ -707,12 +732,13 @@ export function createBackendApp(): express.Express {
           user.notificationPrefs = { ...user.notificationPrefs, ...notificationPrefs };
         }
 
+        const removedEventsCount = pruneNonCreatorEvents(db);
         syncOrganizerMetadata(db);
 
-        return sanitizeUser(user);
+        return { user: sanitizeUser(user), removedEventsCount };
       });
 
-      res.json({ user: result });
+      res.json(result);
     } catch (err) {
       if (err instanceof HttpError) {
         res.status(err.status).json({ error: err.message });
@@ -778,7 +804,7 @@ export function createBackendApp(): express.Express {
         if (target.role !== UserRole.Docente && target.role !== UserRole.Admin) {
           throw new HttpError(
             403,
-            'Apenas docentes e administradores podem ser seguidos.'
+            'Apenas servidores e administradores podem ser seguidos.'
           );
         }
 
@@ -820,7 +846,7 @@ export function createBackendApp(): express.Express {
           throw new HttpError(401, 'Autenticação necessária.');
         }
         if (authUser.role !== UserRole.Docente && authUser.role !== UserRole.Admin) {
-          throw new HttpError(403, 'Apenas docentes e administradores podem criar eventos.');
+          throw new HttpError(403, 'Apenas servidores e administradores podem criar eventos.');
         }
 
         const startDate = body.startDate || '2026-12-01';
@@ -1043,7 +1069,7 @@ export function createBackendApp(): express.Express {
           id: `not-${Date.now()}`,
           category: 'Docentes',
           senderName: authUser.name,
-          senderRole: authUser.role === UserRole.Admin ? 'Admin' : 'Docente',
+          senderRole: authUser.role === UserRole.Admin ? 'Admin' : 'Servidor',
           title: evt.title,
           message: message.trim(),
           timestamp: 'Agora mesmo',
@@ -1221,7 +1247,7 @@ export function createBackendApp(): express.Express {
         if (evt.institutionalOnly && authUser.role === UserRole.Externo) {
           throw new HttpError(
             403,
-            'Este evento é exclusivo para estudantes e docentes cadastrados no IFCE.'
+            'Este evento é exclusivo para estudantes e servidores cadastrados no IFCE.'
           );
         }
 
@@ -1251,7 +1277,7 @@ export function createBackendApp(): express.Express {
           if (sub.institutionalOnly && authUser.role === UserRole.Externo) {
             throw new HttpError(
               403,
-              'Este subevento é exclusivo para estudantes e docentes cadastrados no IFCE.'
+              'Este subevento é exclusivo para estudantes e servidores cadastrados no IFCE.'
             );
           }
           if (sub.registeredCount >= sub.maxSlots) {

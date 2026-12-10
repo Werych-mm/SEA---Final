@@ -311,7 +311,7 @@ export function EventDetailView({
                   <>
                     <span>·</span>
                     <span className="text-amber-700 font-medium">
-                      Exclusivo alunos e docentes IFCE
+                      Exclusivo alunos e servidores IFCE
                     </span>
                   </>
                 )}
@@ -476,7 +476,7 @@ export function EventDetailView({
                 </span>
               ) : isRestricted && !isRegisteredTarget ? (
                 <span className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-                  Exclusivo para estudantes e docentes cadastrados no IFCE
+                  Exclusivo para estudantes e servidores cadastrados no IFCE
                 </span>
               ) : (
                 <button

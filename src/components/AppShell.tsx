@@ -67,7 +67,7 @@ export function AppShell({
   const sidebarExpanded = sidebarPinned || sidebarHovered;
   const [maisOpen, setMaisOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifTab, setNotifTab] = useState<'Geral' | 'Eventos' | 'Docentes'>('Geral');
+  const [notifTab, setNotifTab] = useState<'Geral' | 'Eventos' | 'Servidores'>('Geral');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -122,6 +122,9 @@ export function AppShell({
 
   const filteredNotifs = notifications.filter((n) => {
     if (notifTab === 'Geral') return true;
+    if (notifTab === 'Servidores') {
+      return n.category === 'Docentes' || (n.category as string) === 'Servidores';
+    }
     return n.category === notifTab;
   });
 
@@ -518,7 +521,7 @@ export function AppShell({
                       onSearchChange(e.target.value);
                       setSearchFocused(true);
                     }}
-                    placeholder="Buscar eventos ou docentes..."
+                    placeholder="Buscar eventos ou servidores..."
                     className="bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none w-28 sm:w-56 md:w-64"
                   />
                   <button
@@ -542,7 +545,7 @@ export function AppShell({
                     setSearchFocused(true);
                   }}
                   className="w-10 h-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                  aria-label="Pesquisar eventos ou docentes"
+                  aria-label="Pesquisar eventos ou servidores"
                 >
                   <Search className="w-[22px] h-[22px] stroke-[1.75]" />
                 </button>
@@ -554,7 +557,7 @@ export function AppShell({
                     {matchedUsers.length > 0 && (
                       <div className="p-2">
                         <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Docentes encontrados
+                          Servidores encontrados
                         </div>
                         {matchedUsers.map((u) => (
                           <button
@@ -582,7 +585,14 @@ export function AppShell({
                                 {u.name}
                               </div>
                               <div className="text-[11px] text-slate-500 truncate">
-                                {u.role} · {u.roleTitle}
+                                {u.role === UserRole.Docente
+                                  ? 'Servidor'
+                                  : u.role === UserRole.Admin
+                                    ? 'Admin'
+                                    : u.role === UserRole.Estudante
+                                      ? 'Estudante'
+                                      : 'Externo'}{' '}
+                                · {u.roleTitle}
                               </div>
                             </div>
                           </button>
@@ -665,7 +675,7 @@ export function AppShell({
                       </button>
                     </div>
                     <div className="flex items-center gap-2">
-                      {(['Geral', 'Eventos', 'Docentes'] as const).map((tab) => (
+                      {(['Geral', 'Eventos', 'Servidores'] as const).map((tab) => (
                         <button
                           key={tab}
                           type="button"
@@ -713,7 +723,7 @@ export function AppShell({
                               {n.senderRole && (
                                 <span className="font-normal text-slate-500">
                                   {' '}
-                                  · {n.senderRole}
+                                  · {n.senderRole === 'Docente' ? 'Servidor' : n.senderRole}
                                 </span>
                               )}
                             </div>

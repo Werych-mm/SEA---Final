@@ -151,9 +151,11 @@ export function validateAndComputeEventWorkload(params: {
   if (startMins === null || endMins === null) {
     return { error: 'Informe horários válidos de início e término.', computedHours: 0 };
   }
-  if (endMins <= startMins) {
+  const isSameDay = sDate === eDate;
+  if (isSameDay && endMins <= startMins) {
     return {
-      error: 'A hora final deve ser posterior à hora inicial.',
+      error:
+        'Quando o evento inicia e termina no mesmo dia, a hora final deve ser posterior à hora inicial.',
       computedHours: 0,
     };
   }
@@ -179,7 +181,19 @@ export function validateAndComputeEventWorkload(params: {
       days = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1);
     }
   }
-  const totalHours = Math.max(1, Math.round(((endMins - startMins) * days / 60) * 10) / 10);
+
+  let totalHours: number;
+  if (endMins > startMins) {
+    totalHours = Math.max(1, Math.round((((endMins - startMins) * days) / 60) * 10) / 10);
+  } else {
+    const startMs = parseCampusDateTimeMs(sDate, params.startTime);
+    const endMs = parseCampusDateTimeMs(eDate, params.endTime);
+    const elapsedHours =
+      startMs !== null && endMs !== null && endMs > startMs
+        ? (endMs - startMs) / (1000 * 60 * 60)
+        : (24 * 60 - startMins + endMins) / 60;
+    totalHours = Math.max(1, Math.round(elapsedHours * 10) / 10);
+  }
   return { computedHours: totalHours };
 }
 
@@ -213,7 +227,7 @@ export function createInitialDb(): DatabaseSchema {
       matriculaOrCpf: '1849201',
       birthDate: '1984-05-14',
       role: UserRole.Docente,
-      roleTitle: 'Docente — Sistemas de Informação',
+      roleTitle: 'Servidor — Sistemas de Informação',
       bio: 'Coordenador de projetos de pesquisa e extensão no IFCE Campus Cedro. Foco em Engenharia de Software, Computação Aplicada e Inclusão Digital no Centro-Sul Cearense.',
       blocked: false,
       followers: ['usr-estudante-1', 'usr-externo-1'],
@@ -233,7 +247,7 @@ export function createInitialDb(): DatabaseSchema {
       matriculaOrCpf: '2190443',
       birthDate: '1989-11-02',
       role: UserRole.Docente,
-      roleTitle: 'Docente — Núcleo de Saúde e Humanidades',
+      roleTitle: 'Servidor — Núcleo de Saúde e Humanidades',
       bio: 'Pesquisadora em Saúde Coletiva, Bem-Estar Estudantil e Ações Afirmativas no IFCE Campus Cedro.',
       blocked: false,
       followers: ['usr-docente-1', 'usr-estudante-1'],
@@ -291,7 +305,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-1',
       organizerId: 'usr-docente-1',
       organizerName: 'Prof. Dr. Carlos Eduardo Lima',
-      organizerRoleTitle: 'Docente — Sistemas de Informação',
+      organizerRoleTitle: 'Servidor — Sistemas de Informação',
       title: 'XI Semana de Tecnologia e Inovação do IFCE Cedro',
       description:
         'Encontro acadêmico anual reunindo palestras, sessões técnicas de artigos científicos e oficinas práticas de prototipagem eletrônica, inteligência artificial e desenvolvimento web sustentável.',
@@ -334,7 +348,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-2',
       organizerId: 'usr-docente-2',
       organizerName: 'Profa. Ma. Mariana Albuquerque',
-      organizerRoleTitle: 'Docente — Núcleo de Saúde e Humanidades',
+      organizerRoleTitle: 'Servidor — Núcleo de Saúde e Humanidades',
       title: 'Palestra de Higiene, Saúde Mental e Autocuidado Acadêmico',
       description:
         'Roda orientativa sobre prevenção à saúde no ambiente escolar, ergonomia nos estudos e estratégias práticas de equilíbrio emocional durante o semestre letivo.',
@@ -359,10 +373,10 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-3',
       organizerId: 'usr-docente-2',
       organizerName: 'Profa. Ma. Mariana Albuquerque',
-      organizerRoleTitle: 'Docente — Núcleo de Saúde e Humanidades',
+      organizerRoleTitle: 'Servidor — Núcleo de Saúde e Humanidades',
       title: 'Vozes do Campus: Literatura, Diversidade e Cultura Regional',
       description:
-        'Roda de conversa interdisciplinar com estudantes, docentes e escritores do Cariri e Centro-Sul sobre memória cultural, inclusão e produção literária contemporânea.',
+        'Roda de conversa interdisciplinar com estudantes, servidores e escritores do Cariri e Centro-Sul sobre memória cultural, inclusão e produção literária contemporânea.',
       bannerUrl: POSTER_VOZES,
       location: 'Biblioteca Central — Sala Multimeios',
       startDate: '2026-12-12',
@@ -384,7 +398,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-4',
       organizerId: 'usr-docente-1',
       organizerName: 'Prof. Dr. Carlos Eduardo Lima',
-      organizerRoleTitle: 'Docente — Sistemas de Informação',
+      organizerRoleTitle: 'Servidor — Sistemas de Informação',
       title: 'Minicurso de Robótica Educacional e Automação Industrial',
       description:
         'Introdução à cinemática de manipuladores robóticos, controle PID embarcado e programação em C++ para sistemas mecatrônicos.',
@@ -409,7 +423,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-5',
       organizerId: 'usr-docente-1',
       organizerName: 'Prof. Dr. Carlos Eduardo Lima',
-      organizerRoleTitle: 'Docente — Sistemas de Informação',
+      organizerRoleTitle: 'Servidor — Sistemas de Informação',
       title: 'Seminário de Pesquisa, Extensão e Energias Renováveis',
       description:
         'Apresentação de artigos e relatórios de iniciação científica sobre sistemas fotovoltaicos, eficiência energética no semiárido e tecnologias sociais.',
@@ -434,7 +448,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-6',
       organizerId: 'usr-docente-2',
       organizerName: 'Profa. Ma. Mariana Albuquerque',
-      organizerRoleTitle: 'Docente — Núcleo de Saúde e Humanidades',
+      organizerRoleTitle: 'Servidor — Núcleo de Saúde e Humanidades',
       title: 'Oficina de Escrita Científica e Normas ABNT para Artigos',
       description:
         'Workshop prático para estruturar resumos expandidos, artigos completos e citações científicas para periódicos e anais de congressos.',
@@ -459,7 +473,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'evt-7',
       organizerId: 'usr-docente-2',
       organizerName: 'Profa. Ma. Mariana Albuquerque',
-      organizerRoleTitle: 'Docente — Núcleo de Saúde e Humanidades',
+      organizerRoleTitle: 'Servidor — Núcleo de Saúde e Humanidades',
       title: 'Mostra Integrada de Projetos Culturais e Esportivos',
       description:
         'Exposição aberta de grupos artísticos, projetos de extensão comunitária e torneios estudantis integrados ao calendário acadêmico.',
@@ -534,7 +548,7 @@ export function createInitialDb(): DatabaseSchema {
       id: 'not-1',
       category: 'Docentes',
       senderName: 'Profa. Mariana Albuquerque',
-      senderRole: 'Docente',
+      senderRole: 'Servidor',
       title: 'Palestra de Higiene e Autocuidado',
       message: 'haverá um atraso de 10 minutos na abertura do auditório, aguardem.',
       timestamp: '16 de Nov às 13:40',

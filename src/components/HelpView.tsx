@@ -6,12 +6,12 @@ export function HelpView() {
     {
       icon: ShieldCheck,
       title: 'Acesso e Perfis de Usuário',
-      desc: 'Docentes, estudantes e participantes externos acessam com e-mail (@gmail.com ou outro válido) e senha. Docentes e administradores podem criar eventos e gerenciar presenças.',
+      desc: 'Servidores, estudantes e participantes externos acessam com e-mail (@gmail.com ou outro válido) e senha. Servidores e administradores podem criar eventos e gerenciar presenças.',
     },
     {
       icon: CalendarCheck,
       title: 'Código de Presença em Eventos',
-      desc: 'Após o horário de início do evento, o docente organizador pode gerar um código único de 5 dígitos (ex: A1B2C) na aba "Seus eventos". Os participantes têm até 24 horas após o término do evento para inserir esse código em "Suas inscrições" e confirmar frequência.',
+      desc: 'Após o horário de início do evento, o servidor organizador pode gerar um código único de 5 dígitos (ex: A1B2C) na aba "Seus eventos". Os participantes têm até 24 horas após o término do evento para inserir esse código em "Suas inscrições" e confirmar frequência.',
     },
     {
       icon: Award,

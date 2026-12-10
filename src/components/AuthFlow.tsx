@@ -133,7 +133,7 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
 
   function composeRoleTitle(): string {
     if (activeRole === UserRole.Docente) {
-      return cargo.trim() || 'Docente — IFCE Campus Cedro';
+      return cargo.trim() || 'Servidor — IFCE Campus Cedro';
     }
     if (activeRole === UserRole.Estudante) {
       const c = curso.trim();
@@ -322,7 +322,7 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
                 {[
                   {
                     role: UserRole.Docente,
-                    title: 'Docente',
+                    title: 'Servidor',
                     avatarSrc: docenteAvatarImg,
                   },
                   {
