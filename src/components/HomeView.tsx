@@ -15,6 +15,13 @@ import {
 import { EventItem, EventStatus, EventType, Registration, UserAccount, UserRole } from '../types';
 import { EventCard, formatShortDate } from './EventCard';
 
+function getTimeGreeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Bom dia';
+  if (hour >= 12 && hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 interface HomeViewProps {
   user: UserAccount;
   events: EventItem[];
@@ -53,6 +60,14 @@ export function HomeView({
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [onlyCert, setOnlyCert] = useState(false);
   const [filterOpenSection, setFilterOpenSection] = useState<string | null>(null);
+  const [greeting, setGreeting] = useState(() => getTimeGreeting());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setGreeting(getTimeGreeting());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const firstName = user.name.split(' ')[0];
 
@@ -270,7 +285,7 @@ export function HomeView({
         <div className="lg:col-span-5 flex flex-col justify-between">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Bom dia, {firstName}!
+              {greeting}, {firstName}!
             </h1>
             <p className="text-sm text-slate-600 mt-4">Lembre-se do seu próximo evento:</p>
           </div>
